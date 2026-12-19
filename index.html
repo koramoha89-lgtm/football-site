@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عالم الكرة — أخبار، تحليلات وجداول كرة القدم</title>
+  <meta name="description" content="منصة متخصصة في كرة القدم: أخبار، قراءات تكتيكية، جداول الترتيب، ومقالات أصلية." />
+
+  <!-- ضع كود التحقق الخاص بـ Google AdSense هنا بعد قبول الموقع -->
+  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #16a34a;
+      --accent-hover: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-wrap {
+      max-width: 1160px; margin: 0 auto; padding: 12px 16px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .brand { font-size: 1.25rem; font-weight: 800; color: var(--accent-hover); text-decoration: none; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-btn {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 12px; cursor: pointer; font-size: 0.9rem;
+    }
+    .nav-btn.active, .nav-btn:hover {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .container { max-width: 1160px; margin: 24px auto; padding: 0 16px; }
+    .ad-slot {
+      margin: 18px 0; padding: 14px; text-align: center;
+      border: 1px dashed var(--border); border-radius: 12px;
+      background: rgba(30, 41, 59, 0.45); color: var(--muted); font-size: 0.85rem;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-family: inherit;
+    }
+    .toolbar input { flex: 1; min-width: 220px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .badge {
+      align-self: flex-start; font-size: 0.78rem; padding: 3px 10px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: #86efac;
+    }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+    .btn {
+      background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+      padding: 9px 14px; cursor: pointer; font-weight: 700;
+    }
+    .btn:hover { background: var(--accent-hover); color: #052e16; }
+    .btn-ghost {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; cursor: pointer;
+    }
+    h2 { margin: 28px 0 12px; font-size: 1.2rem; }
+    table {
+      width: 100%; border-collapse: collapse; background: var(--card);
+      border-radius: 12px; overflow: hidden;
+    }
+    th, td { padding: 12px; text-align: right; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface); color: var(--muted); }
+    .editor-form {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; display: grid; gap: 12px;
+    }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    footer {
+      margin-top: 40px; border-top: 1px solid var(--border); background: var(--surface);
+      padding: 24px 16px; color: var(--muted);
+    }
+    .footer-inner {
+      max-width: 1160px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 12px; }
+    .footer-links button {
+      background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; text-decoration: underline;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; max-width: 680px; width: 100%; padding: 22px; max-height: 85vh; overflow: auto;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <a class="brand" href="#top" onclick="switchView('home')">⚽ عالم الكرة</a>
+      <nav id="mainNav">
+        <button class="nav-btn active" data-view="home">الرئيسية</button>
+        <button class="nav-btn" data-view="standings">الترتيب والمباريات</button>
+        <button class="nav-btn" data-view="editor">إضافة مقال</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <div class="ad-slot">مساحة إعلانية علوية (تُفعّل تلقائياً بعد ربط Google AdSense)</div>
+
+    <section id="view-home">
+      <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="ابحث عن منتخب، نادي، خطة تكتيكية، أو بطولة..." />
+        <select id="catFilter" style="max-width: 220px;">
+          <option value="الكل">كل الأقسام</option>
+          <option value="المنتخبات">المنتخبات</option>
+          <option value="الدوريات">الدوريات</option>
+          <option value="تحليل تكتيكي">تحليل تكتيكي</option>
+          <option value="تاريخ الكرة">تاريخ الكرة</option>
+        </select>
+      </div>
+      <div class="grid" id="articlesGrid"></div>
+    </section>
+
+    <section id="view-standings" class="hidden">
+      <h2>جدول ترتيب نموذجي (قابل للتحديث من API أو يدوياً)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>الفريق / المنتخب</th>
+            <th>لعب</th>
+            <th>فوز</th>
+            <th>تعادل</th>
+            <th>خسارة</th>
+            <th>النقاط</th>
+          </tr>
+        </thead>
+        <tbody id="standingsRows"></tbody>
+      </table>
+    </section>
+
+    <section id="view-editor" class="hidden">
+      <h2>إضافة مقال أصلي (يُحفظ محلياً في المتصفح)</h2>
+      <form class="editor-form" id="articleForm">
+        <div class="form-row">
+          <input id="titleInput" type="text" placeholder="عنوان المقال" required />
+          <select id="catInput">
+            <option value="المنتخبات">المنتخبات</option>
+            <option value="الدوريات">الدوريات</option>
+            <option value="تحليل تكتيكي">تحليل تكتيكي</option>
+            <option value="تاريخ الكرة">تاريخ الكرة</option>
+          </select>
+        </div>
+        <input id="summaryInput" type="text" placeholder="ملخص قصير يظهر في البطاقة" required />
+        <textarea id="bodyInput" rows="6" placeholder="اكتب محتوى المقال التحليلي أو التقرير هنا..." required></textarea>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" type="submit">نشر المقال</button>
+          <button class="btn-ghost" type="button" id="resetArticles">استعادة المقالات الافتراضية</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="ad-slot">مساحة إعلانية سفلية (تُفعّل تلقائياً بعد ربط Google AdSense)</div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div>© <span id="year"></span> عالم الكرة — محتوى رياضي أصلي.</div>
+      <div class="footer-links">
+        <button onclick="openPage('about')">من نحن</button>
+        <button onclick="openPage('privacy')">سياسة الخصوصية</button>
+        <button onclick="openPage('terms')">شروط الاستخدام</button>
+        <button onclick="openPage('contact')">اتصل بنا</button>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div id="modalContent"></div>
+      <button class="btn" style="margin-top:16px" onclick="closeModal()">إغلاق</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "football_site_articles_v1";
+    const defaultArticles = [
+      {
+        id: 1,
+        title: "كيف يؤثر الضغط العالي المنظم على بناء اللعب من الخلف؟",
+        cat: "تحليل تكتيكي",
+        date: "اليوم",
+        summary: "قراءة في زاوية تمرير الظهير وتوقيت إغلاق محور الارتكاز.",
+        body: "يعتمد الضغط العالي الفعال على تقارب الخطوط وتوجيه الخصم نحو الخط الجانبي بدل العمق، مع جاهزية قلبي الدفاع لتغطية المساحات خلف الظهيرين."
+      },
+      {
+        id: 2,
+        title: "إدارة المداورة في البطولات القارية والمحلية",
+        cat: "المنتخبات",
+        date: "أمس",
+        summary: "الموازنة بين جاهزية التشكيل الأساسي وتفادي الإصابات العضلية.",
+        body: "تتطلب الأسابيع المزدحمة إشراك البدلاء في دقائق مدروسة للحفاظ على شدة الضغط في الشوط الثاني."
+      },
+      {
+        id: 3,
+        title: "تطور أدوار الأظهرة من التغطية إلى صناعة اللعب",
+        cat: "تاريخ الكرة",
+        date: "هذا الأسبوع",
+        summary: "من الظهير التقليدي إلى الظهير المقلوب داخل منطقة الوسط.",
+        body: "أعاد تطور الأنظمة الهجومية تعريف دور الظهير ليصبح صانع تفوق عددي في الثلث الأوسط."
+      }
+    ];
+
+    const standings = [
+      { pos: 1, team: "نادي النخبة", p: 12, w: 9, d: 2, l: 1, pts: 29 },
+      { pos: 2, team: "المنتخب الأول", p: 12, w: 8, d: 2, l: 2, pts: 26 },
+      { pos: 3, team: "جمعية المستقبل", p: 12, w: 7, d: 3, l: 2, pts: 24 }
+    ];
+
+    const legalPages = {
+      about: {
+        title: "من نحن",
+        body: "منصة عالم الكرة مشروع تحريري مستقل يهدف إلى تقديم مقالات، تحليلات تكتيكية، وجداول معلومات حول كرة القدم بلغة واضحة."
+      },
+      privacy: {
+        title: "سياسة الخصوصية",
+        body: "نحترم خصوصية الزوار. قد تستخدم خدمات التحليلات والإعلانات (مثل Google AdSense) ملفات تعريف الارتباط (Cookies) لعرض إعلانات ملائمة وفق إعدادات المتصفح والقوانين المعمول بها."
+      },
+      terms: {
+        title: "شروط الاستخدام",
+        body: "جميع المقالات والتحليلات المنشورة مخصصة للاطلاع العام. يُمنع النسخ الكامل للمحتوى دون إذن، كما لا يتحمل الموقع مسؤولية أي تغييرات مفاجئة في جداول المباريات."
+      },
+      contact: {
+        title: "اتصل بنا",
+        body: "للتواصل التحريري أو الاستفسارات التجارية: contact@example.com (استبدل هذا البريد ببريد دومينك الرسمي قبل النشر)."
+      }
+    };
+
+    function loadArticles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : defaultArticles;
+      } catch {
+        return defaultArticles;
+      }
+    }
+
+    function saveArticles(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderArticles() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("catFilter").value;
+      const list = loadArticles().filter(a =>
+        (cat === "الكل" || a.cat === cat) &&
+        (!q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q))
+      );
+      const grid = document.getElementById("articlesGrid");
+      grid.innerHTML = list.map(a => `
+        <article class="card">
+          <span class="badge">${a.cat}</span>
+          <h3 style="margin:0">${a.title}</h3>
+          <div class="meta">${a.date}</div>
+          <p style="margin:0;color:#cbd5e1">${a.summary}</p>
+          <button class="btn" style="align-self:flex-start" onclick="openArticle(${a.id})">قراءة المقال</button>
+        </article>
+      `).join("") || "<p>لا توجد مقالات مطابقة.</p>";
+    }
+
+    window.openArticle = (id) => {
+      const a = loadArticles().find(item => item.id === id);
+      if (!a) return;
+      document.getElementById("modalContent").innerHTML = `
+        <span class="badge">${a.cat}</span>
+        <h3 style="margin:10px 0 4px">${a.title}</h3>
+        <div class="meta">${a.date}</div>
+        <p style="margin-top:14px;white-space:pre-line">${a.body}</p>
+      `;
+      document.getElementById("modalBackdrop").style.display = "flex";
+    };
+
+    window.openPage = (key) => {
+      const p = legalPages[key];
+      document.getElementById("modalContent").innerHTML = `<h3>${p.title}</h3><p>${p.body}</p>`;
+      document.getElementById("modalBackdrop").style.display = "flex";
+    };
+
+    window.closeModal = () => {
+      document.getElementById("modalBackdrop").style.display = "none";
+    };
+
+    window.switchView = (view) => {
+      ["home", "standings", "editor"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === view);
+      });
+    };
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.onclick = () => switchView(btn.dataset.view);
+    });
+
+    document.getElementById("searchInput").oninput = renderArticles;
+    document.getElementById("catFilter").onchange = renderArticles;
+
+    document.getElementById("articleForm").onsubmit = (e) => {
+      e.preventDefault();
+      const list = loadArticles();
+      list.unshift({
+        id: Date.now(),
+        title: document.getElementById("titleInput").value.trim(),
+        cat: document.getElementById("catInput").value,
+        date: "الآن",
+        summary: document.getElementById("summaryInput").value.trim(),
+        body: document.getElementById("bodyInput").value.trim()
+      });
+      saveArticles(list);
+      e.target.reset();
+      switchView("home");
+      renderArticles();
+    };
+
+    document.getElementById("resetArticles").onclick = () => {
+      saveArticles(defaultArticles);
+      renderArticles();
+    };
+
+    document.getElementById("standingsRows").innerHTML = standings.map(r => `
+      <tr>
+        <td>${r.pos}</td><td>${r.team}</td><td>${r.p}</td>
+        <td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td><strong>${r.pts}</strong></td>
+      </tr>
+    `).join("");
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+    renderArticles();
+  </script>
+</body>
+</html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>عالم الكرة — أخبار، تحليلات ونقل مباشر</title>
+  <meta name="description" content="منصة متخصصة في كرة القدم: أخبار، نقل مباشر نصي، جداول الترتيب، ومقالات أصلية." />
+
+  <!-- ضع كود التحقق الخاص بـ Google AdSense هنا بعد قبول الموقع -->
+  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
+
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #16a34a;
+      --accent-hover: #22c55e;
+      --live: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-wrap {
+      max-width: 1160px; margin: 0 auto; padding: 12px 16px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .brand { font-size: 1.25rem; font-weight: 800; color: var(--accent-hover); text-decoration: none; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-btn {
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 12px; cursor: pointer; font-size: 0.9rem;
+    }
+    .nav-btn.active, .nav-btn:hover {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .container { max-width: 1160px; margin: 24px auto; padding: 0 16px; }
+    .ad-slot {
+      margin: 18px 0; padding: 14px; text-align: center;
+      border: 1px dashed var(--border); border-radius: 12px;
+      background: rgba(30, 41, 59, 0.45); color: var(--muted); font-size: 0.85rem;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-family: inherit;
+    }
+    .toolbar input { flex: 1; min-width: 220px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .badge {
+      align-self: flex-start; font-size: 0.78rem; padding: 3px 10px; border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16); color: #86efac;
+    }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(239, 68, 68, 0.18); color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+    }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
+    .scoreboard {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px; margin-bottom: 18px;
+      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; text-align: center;
+    }
+    .score { font-size: 2rem; font-weight: 900; color: var(--accent-hover); }
+    .timeline { display: grid; gap: 10px; margin-top: 14px; }
+    .event-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start;
+    }
+    .min-box {
+      min-width: 52px; text-align: center; padding: 4px 8px; border-radius: 8px;
+      background: var(--card); font-weight: 800; color: #86efac;
+    }
+    .meta { color: var(--muted); font-size: 0.85rem; }
+    .btn {
+      background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+      padding: 9px 14px; cursor: pointer; font-weight: 700;
+    }
+    .btn:hover { background: var(--accent-hover); color: #052e16; }
+    .btn-ghost {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 12px; cursor: pointer;
+    }
+    h2 { margin: 24px 0 12px; font-size: 1.2rem; }
+    table {
+      width: 100%; border-collapse: collapse; background: var(--card);
+      border-radius: 12px; overflow: hidden;
+    }
+    th, td { padding: 12px; text-align: right; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface); color: var(--muted); }
+    .editor-form {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; display: grid; gap: 12px;
+    }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    footer {
+      margin-top: 40px; border-top: 1px solid var(--border); background: var(--surface);
+      padding: 24px 16px; color: var(--muted);
+    }
+    .footer-inner {
+      max-width: 1160px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 12px; }
+    .footer-links button {
+      background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; text-decoration: underline;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; max-width: 680px; width: 100%; padding: 22px; max-height: 85vh; overflow: auto;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <a class="brand" href="#top" onclick="switchView('home')">⚽ عالم الكرة</a>
+      <nav id="mainNav">
+        <button class="nav-btn active" data-view="home">الرئيسية</button>
+        <button class="nav-btn" data-view="live">النقل المباشر</button>
+        <button class="nav-btn" data-view="standings">الترتيب</button>
+        <button class="nav-btn" data-view="editor">إضافة مقال</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="top">
+    <div class="ad-slot">مساحة إعلانية علوية (تُفعّل تلقائياً بعد ربط Google AdSense)</div>
+
+    <section id="view-home">
+      <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="ابحث عن منتخب، نادي، خطة تكتيكية، أو بطولة..." />
+        <select id="catFilter" style="max-width: 220px;">
+          <option value="الكل">كل الأقسام</option>
+          <option value="المنتخبات">المنتخبات</option>
+          <option value="الدوريات">الدوريات</option>
+          <option value="تحليل تكتيكي">تحليل تكتيكي</option>
+          <option value="تاريخ الكرة">تاريخ الكرة</option>
+        </select>
+      </div>
+      <div class="grid" id="articlesGrid"></div>
+    </section>
+
+    <section id="view-live" class="hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h2>تغطية لحظية للمباراة</h2>
+        <span class="live-pill"><span class="live-dot"></span> <span id="liveStatusText">مباشر</span></span>
+      </div>
+
+      <div class="scoreboard">
+        <div>
+          <div style="font-weight:800; font-size:1.1rem;" id="homeTeamLabel">الفريق الأول</div>
+          <div class="meta">المستضيف</div>
+        </div>
+        <div>
+          <div class="score" id="scoreLabel">0 - 0</div>
+          <div class="meta" id="minuteLabel">الدقيقة 0'</div>
+        </div>
+        <div>
+          <div style="font-weight:800; font-size:1.1rem;" id="awayTeamLabel">الفريق الثاني</div>
+          <div class="meta">الضيف</div>
+        </div>
+      </div>
+
+      <form class="editor-form" id="liveForm">
+        <div class="form-row">
+          <input id="homeTeamInput" type="text" placeholder="اسم الفريق الأول" required />
+          <input id="awayTeamInput" type="text" placeholder="اسم الفريق الثاني" required />
+          <input id="scoreInput" type="text" placeholder="النتيجة (مثال: 2 - 1)" required />
+          <input id="minuteInput" type="text" placeholder="الدقيقة (مثال: 68')" required />
+        </div>
+        <div class="form-row">
+          <select id="eventTypeInput">
+            <option value="هدف">⚽ هدف</option>
+            <option value="فرصة">🔥 فرصة خطيرة</option>
+            <option value="بطاقة">🟨 بطاقة</option>
+            <option value="تبديل">🔄 تبديل</option>
+          </select>
+          <input id="eventDescInput" type="text" placeholder="وصف الحدث اللحظي..." required />
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" type="submit">تحديث النتيجة وإضافة حدث</button>
+          <button class="btn-ghost" type="button" id="resetLiveBtn">إعادة ضبط المباراة</button>
+        </div>
+      </form>
+
+      <div class="timeline" id="liveTimeline"></div>
+    </section>
+
+    <section id="view-stand
