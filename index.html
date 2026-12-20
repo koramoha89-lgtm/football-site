@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عالم الكرة — المباريات، الأخبار والترتيب</title>
+  <title>عالم الكرة — مباريات اليوم، الأخبار والترتيب</title>
   <!-- ضع كود AdSense الرئيسي هنا بعد قبول الموقع:
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
   -->
@@ -52,16 +52,15 @@
   </header>
 
   <main class="wrap" style="padding:14px 16px 28px">
-    <!-- مساحة إعلانية علوية (AdSense) -->
     <div class="ad-box" aria-label="إعلان علوي">
       <span class="ad-label">مساحة إعلانية علوية (تُفعّل تلقائياً بعد ربط Google AdSense)</span>
-      <!--
-      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="1111111111" data-ad-format="auto" data-full-width-responsive="true"></ins>
-      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-      -->
     </div>
 
     <section id="tab-matches">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <span id="matchesMeta" class="muted">مباريات اليوم (UTC) — مزامنة تلقائية مفعلة</span>
+        <button type="button" id="syncMatchesNow">تحديث المباريات</button>
+      </div>
       <div class="row">
         <input id="searchMatch" placeholder="ابحث عن فريق أو بطولة..." style="flex:1;min-width:200px" />
         <select id="filterStatus">
@@ -119,13 +118,8 @@
       </form>
     </section>
 
-    <!-- مساحة إعلانية وسطية (AdSense) -->
     <div class="ad-box" aria-label="إعلان وسطي">
       <span class="ad-label">مساحة إعلانية وسطية (Google AdSense)</span>
-      <!--
-      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="2222222222" data-ad-format="auto" data-full-width-responsive="true"></ins>
-      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-      -->
     </div>
 
     <section id="tab-admin" class="hidden">
@@ -186,144 +180,41 @@
   </div>
 
   <script>
-    const M_KEY = "kora_matches_v6";
-    const N_KEY = "kora_news_v6";
-    const L_KEY = "kora_leagues_v6";
+    const M_KEY = "kora_matches_v7";
+    const N_KEY = "kora_news_v7";
+    const L_KEY = "kora_leagues_v7";
     const cloneData = (d) => JSON.parse(JSON.stringify(d));
     const safeUrl = (u) => /^https:\/\//i.test((u || "").trim()) ? u.trim() : "";
 
     const defaultMatches = [
-      { id:1, home:"ريال مدريد", away:"برشلونة", score:"vs", time:"20:00", league:"الدوري الإسباني", status:"soon", embed:"" },
-      { id:2, home:"أرسنال", away:"ليفربول", score:"1 - 1", time:"مباشر", league:"الدوري الإنجليزي", status:"live", embed:"" }
+      { id:101, home:"نادي سندرلاند", away:"كريستال بالاس", score:"1 - 2", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" },
+      { id:102, home:"برايتون", away:"إيبسويتش تاون", score:"2 - 0", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" },
+      { id:103, home:"نوتينغهام فورست", away:"نادي إيفرتون", score:"1 - 0", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" },
+      { id:104, home:"نادي أرسنال", away:"مانشستر يونايتد", score:"vs", time:"16:30 UTC", league:"الدوري الإنجليزي الممتاز", status:"soon", embed:"" },
+      { id:201, home:"سيلتا فيغو", away:"أتلتيكو مدريد", score:"vs", time:"15:15 UTC", league:"الدوري الإسباني", status:"soon", embed:"" },
+      { id:202, home:"ديبورتيفو ألافيس", away:"إلتشي", score:"vs", time:"17:30 UTC", league:"الدوري الإسباني", status:"soon", embed:"" },
+      { id:203, home:"خيتافي", away:"ليفانتي", score:"vs", time:"17:30 UTC", league:"الدوري الإسباني", status:"soon", embed:"" },
+      { id:204, home:"ديبورتيفو لاكورونيا", away:"ريال مدريد", score:"vs", time:"20:00 UTC", league:"الدوري الإسباني", status:"soon", embed:"" },
+      { id:301, home:"تورينو", away:"كالياري", score:"vs", time:"14:00 UTC", league:"الدوري الإيطالي", status:"soon", embed:"" },
+      { id:302, home:"فينيزيا", away:"مونزا", score:"vs", time:"14:00 UTC", league:"الدوري الإيطالي", status:"soon", embed:"" },
+      { id:303, home:"جنوة", away:"أودينيزي", score:"vs", time:"17:00 UTC", league:"الدوري الإيطالي", status:"soon", embed:"" },
+      { id:304, home:"أتالانتا", away:"نابولي", score:"vs", time:"19:45 UTC", league:"الدوري الإيطالي", status:"soon", embed:"" },
+      { id:401, home:"فرايبورغ", away:"شتوتغارت", score:"1 - 0", time:"14:30 UTC", league:"الدوري الألماني", status:"live", embed:"" },
+      { id:402, home:"يونيون برلين", away:"هوفنهايم", score:"vs", time:"16:30 UTC", league:"الدوري الألماني", status:"soon", embed:"" },
+      { id:403, home:"شالكه 04", away:"مونشنغلادباخ", score:"vs", time:"18:30 UTC", league:"الدوري الألماني", status:"soon", embed:"" }
     ];
 
     const defaultNews = [
-      { id:1, cat:"بطولات", title:"ملخص أبرز مواجهات الجولة الأوروبية", img:"", body:"تتواصل المنافسة القوية في كبرى البطولات مع تقارب النقاط بين فرق الصدارة." },
-      { id:2, cat:"انتقالات", title:"تحركات مبكرة للأندية قبل الميركاتو المقبل", img:"", body:"تبحث عدة أندية عن تدعيم خط الوسط والهجوم لتعويض الإصابات وتدوير التشكيلة." }
+      { id:1, cat:"بطولات", title:"قمة أرسنال ومانشستر يونايتد تتصدر مباريات الأحد", img:"", body:"تتجه الأنظار إلى ملعب الإمارات في الجولة 16 من الدوري الإنجليزي الممتاز ضمن برنامج مزدحم في الدوريات الكبرى." },
+      { id:2, cat:"انتقالات", title:"استعدادات الأندية قبل نافذة الانتقالات الشتوية", img:"", body:"تتابع الأجهزة الفنية جاهزية اللاعبين بعد ضغط المباريات المحلية والأوروبية." }
     ];
 
     const defaultLeagues = {
-      epl: {
-        name:"الإنجليزي",
-        teams:[
-          { name:"نادي أرسنال", played:15, pts:34, gf:25, ga:12, gd:13 },
-          { name:"مانشستر سيتي", played:16, pts:31, gf:32, ga:21, gd:11 },
-          { name:"برايتون أند هوف ألبيون", played:15, pts:27, gf:28, ga:11, gd:17 },
-          { name:"نادي ليفربول", played:16, pts:29, gf:23, ga:16, gd:7 },
-          { name:"ليدز يونايتد", played:16, pts:27, gf:22, ga:12, gd:10 },
-          { name:"نادي برينتفورد", played:16, pts:25, gf:29, ga:17, gd:12 },
-          { name:"نيوكاسل يونايتد", played:16, pts:25, gf:25, ga:21, gd:4 },
-          { name:"هال سيتي", played:16, pts:24, gf:22, ga:16, gd:6 },
-          { name:"نادي تشيلسي", played:15, pts:23, gf:30, ga:27, gd:3 },
-          { name:"نادي بورنموث لكرة القدم", played:16, pts:23, gf:22, ga:22, gd:0 },
-          { name:"أستون فيلا", played:15, pts:22, gf:27, ga:23, gd:4 },
-          { name:"توتنهام هوتسبير", played:16, pts:20, gf:17, ga:17, gd:0 },
-          { name:"نوتينغهام فورست", played:15, pts:15, gf:15, ga:20, gd:-5 },
-          { name:"نادي إيفرتون", played:15, pts:18, gf:17, ga:21, gd:-4 },
-          { name:"كوفنتري سيتي", played:16, pts:16, gf:17, ga:34, gd:-17 },
-          { name:"كريستال بالاس", played:15, pts:11, gf:20, ga:36, gd:-16 },
-          { name:"نادي فولهام", played:16, pts:13, gf:15, ga:23, gd:-8 },
-          { name:"نادي سندرلاند", played:15, pts:13, gf:12, ga:23, gd:-11 },
-          { name:"إيبسويتش تاون", played:15, pts:12, gf:18, ga:31, gd:-13 },
-          { name:"مانشستر يونايتد", played:15, pts:11, gf:19, ga:32, gd:-13 }
-        ]
-      },
-      laliga: {
-        name:"الإسباني",
-        teams:[
-          { name:"نادي برشلونة", played:18, pts:51, gf:71, ga:18, gd:53 },
-          { name:"ريال مدريد", played:17, pts:40, gf:44, ga:14, gd:30 },
-          { name:"أتلتيكو مدريد", played:17, pts:35, gf:37, ga:22, gd:15 },
-          { name:"ريال بيتيس", played:16, pts:31, gf:28, ga:23, gd:5 },
-          { name:"نادي إشبيلية", played:17, pts:29, gf:32, ga:23, gd:9 },
-          { name:"نادي فياريال", played:17, pts:27, gf:29, ga:21, gd:8 },
-          { name:"ريال سوسيداد", played:18, pts:25, gf:28, ga:37, gd:-9 },
-          { name:"أثلتيك بلباو", played:16, pts:24, gf:26, ga:17, gd:9 },
-          { name:"إسبانيول", played:17, pts:21, gf:19, ga:17, gd:2 },
-          { name:"ديبورتيفو ألافيس", played:16, pts:21, gf:25, ga:24, gd:1 },
-          { name:"رايو فايكانو", played:17, pts:21, gf:21, ga:32, gd:-11 },
-          { name:"راسينغ سانتاندير", played:17, pts:21, gf:25, ga:40, gd:-15 },
-          { name:"ديبورتيفو لاكورونيا", played:16, pts:19, gf:20, ga:24, gd:-4 },
-          { name:"أوساسونا", played:17, pts:19, gf:17, ga:32, gd:-15 },
-          { name:"نادي فالنسيا", played:17, pts:17, gf:15, ga:25, gd:-10 },
-          { name:"سيلتا فيغو", played:16, pts:14, gf:14, ga:19, gd:-5 },
-          { name:"نادي ليفانتي", played:16, pts:13, gf:22, ga:30, gd:-8 },
-          { name:"نادي خيتافي", played:16, pts:13, gf:8, ga:26, gd:-18 },
-          { name:"نادي إلتشي", played:16, pts:12, gf:17, ga:26, gd:-9 },
-          { name:"نادي مالقة", played:17, pts:5, gf:15, ga:43, gd:-28 }
-        ]
-      },
-      seriea: {
-        name:"الإيطالي",
-        teams:[
-          { name:"نادي لاتسيو", played:16, pts:42, gf:40, ga:15, gd:25 },
-          { name:"إنتر ميلان", played:16, pts:37, gf:48, ga:25, gd:23 },
-          { name:"إيه سي ميلان", played:16, pts:35, gf:32, ga:16, gd:16 },
-          { name:"نادي روما", played:16, pts:33, gf:41, ga:17, gd:24 },
-          { name:"كومو 1907", played:16, pts:33, gf:26, ga:14, gd:12 },
-          { name:"يوفنتوس", played:16, pts:27, gf:27, ga:17, gd:10 },
-          { name:"فروزينوني كالتشيو", played:16, pts:27, gf:37, ga:32, gd:5 },
-          { name:"نادي بولونيا", played:16, pts:25, gf:22, ga:18, gd:4 },
-          { name:"أتالانتا", played:15, pts:22, gf:28, ga:27, gd:1 },
-          { name:"نادي نابولي", played:15, pts:20, gf:20, ga:16, gd:4 },
-          { name:"نادي تورينو", played:15, pts:16, gf:21, ga:25, gd:-4 },
-          { name:"نادي مونزا", played:15, pts:16, gf:24, ga:30, gd:-6 },
-          { name:"نادي جنوة", played:15, pts:17, gf:15, ga:25, gd:-10 },
-          { name:"نادي كلياري", played:15, pts:17, gf:11, ga:21, gd:-10 },
-          { name:"نادي ساسولو", played:16, pts:15, gf:22, ga:34, gd:-12 },
-          { name:"نادي ليتشه", played:16, pts:13, gf:15, ga:33, gd:-18 },
-          { name:"فيورنتينا", played:16, pts:12, gf:21, ga:34, gd:-13 },
-          { name:"نادي فينيزيا", played:15, pts:11, gf:10, ga:26, gd:-16 },
-          { name:"بارما كالتشيو 1913", played:16, pts:11, gf:12, ga:30, gd:-18 },
-          { name:"نادي أودينيزي", played:15, pts:9, gf:16, ga:33, gd:-17 }
-        ]
-      },
-      bundesliga: {
-        name:"الألماني",
-        teams:[
-          { name:"باير 04 ليفركوزن", played:14, pts:31, gf:36, ga:20, gd:16 },
-          { name:"نادي فرايبورغ", played:13, pts:27, gf:28, ga:14, gd:14 },
-          { name:"بوروسيا دورتموند", played:14, pts:30, gf:23, ga:13, gd:10 },
-          { name:"نادي بايرن ميونيخ", played:14, pts:29, gf:34, ga:13, gd:21 },
-          { name:"نادى ار بي ليبزيج", played:14, pts:25, gf:38, ga:23, gd:15 },
-          { name:"نادي أوغسبورغ لكرة القدم", played:14, pts:21, gf:34, ga:27, gd:7 },
-          { name:"إس في إلفيرسبيرج", played:14, pts:20, gf:27, ga:28, gd:-1 },
-          { name:"آينتراخت فرانكفورت", played:14, pts:20, gf:23, ga:29, gd:-6 },
-          { name:"فيردر بريمن", played:14, pts:19, gf:25, ga:25, gd:0 },
-          { name:"نادي كولن", played:14, pts:17, gf:22, ga:20, gd:2 },
-          { name:"ماينتس 05", played:14, pts:17, gf:27, ga:30, gd:-3 },
-          { name:"نادي شتوتغارت", played:13, pts:17, gf:21, ga:23, gd:-2 },
-          { name:"نادي هامبورغ", played:14, pts:17, gf:14, ga:29, gd:-15 },
-          { name:"نادي هوفنهايم", played:13, pts:16, gf:20, ga:24, gd:-4 },
-          { name:"نادي بادربورن 07", played:14, pts:13, gf:19, ga:24, gd:-5 },
-          { name:"شالكه 04", played:13, pts:10, gf:9, ga:21, gd:-12 },
-          { name:"نادي يونيون برلين", played:13, pts:7, gf:11, ga:32, gd:-21 },
-          { name:"بوروسيا مونشنغلادباخ", played:13, pts:6, gf:18, ga:34, gd:-16 }
-        ]
-      },
-      ligue1: {
-        name:"الفرنسي",
-        teams:[
-          { name:"باريس سان جيرمان", played:14, pts:35, gf:31, ga:12, gd:19 },
-          { name:"أولمبيك مرسيليا", played:14, pts:26, gf:29, ga:18, gd:11 },
-          { name:"باريس إف سي", played:14, pts:24, gf:21, ga:13, gd:8 },
-          { name:"أولمبيك ليون", played:14, pts:23, gf:20, ga:15, gd:5 },
-          { name:"نادي موناكو", played:14, pts:23, gf:21, ga:18, gd:3 },
-          { name:"ستاد رين", played:14, pts:23, gf:32, ga:30, gd:2 },
-          { name:"نادي ليل", played:14, pts:22, gf:16, ga:13, gd:3 },
-          { name:"نادي لوريون", played:14, pts:22, gf:14, ga:11, gd:3 },
-          { name:"ستاد بريست 29", played:14, pts:21, gf:23, ga:17, gd:6 },
-          { name:"نادي لانس", played:14, pts:20, gf:25, ga:20, gd:5 },
-          { name:"نادي نيس", played:14, pts:20, gf:22, ga:19, gd:3 },
-          { name:"نادي تولوز", played:14, pts:18, gf:20, ga:20, gd:0 },
-          { name:"نادي لومان", played:14, pts:15, gf:17, ga:24, gd:-7 },
-          { name:"نادي تروا", played:14, pts:14, gf:13, ga:24, gd:-11 },
-          { name:"نادي ستراسبورغ", played:14, pts:13, gf:21, ga:27, gd:-6 },
-          { name:"نادي أوكسير", played:14, pts:13, gf:16, ga:29, gd:-13 },
-          { name:"نادي أنجيه", played:14, pts:11, gf:13, ga:30, gd:-17 },
-          { name:"نادي لوهافر", played:14, pts:8, gf:14, ga:28, gd:-14 }
-        ]
-      }
+      epl: { name:"الإنجليزي", teams:[{name:"نادي أرسنال",played:15,pts:34,gf:25,ga:12,gd:13},{name:"مانشستر سيتي",played:16,pts:31,gf:32,ga:21,gd:11}] },
+      laliga: { name:"الإسباني", teams:[{name:"نادي برشلونة",played:18,pts:51,gf:71,ga:18,gd:53},{name:"ريال مدريد",played:17,pts:40,gf:44,ga:14,gd:30}] },
+      seriea: { name:"الإيطالي", teams:[{name:"نادي لاتسيو",played:16,pts:42,gf:40,ga:15,gd:25},{name:"إنتر ميلان",played:16,pts:37,gf:48,ga:25,gd:23}] },
+      bundesliga: { name:"الألماني", teams:[{name:"باير 04 ليفركوزن",played:14,pts:31,gf:36,ga:20,gd:16},{name:"نادي فرايبورغ",played:13,pts:27,gf:28,ga:14,gd:14}] },
+      ligue1: { name:"الفرنسي", teams:[{name:"باريس سان جيرمان",played:14,pts:35,gf:31,ga:12,gd:19},{name:"أولمبيك مرسيليا",played:14,pts:26,gf:29,ga:18,gd:11}] }
     };
 
     let activeLeague = "epl";
@@ -388,14 +279,9 @@
       e.preventDefault();
       const list = load(M_KEY, defaultMatches);
       list.unshift({
-        id: Date.now(),
-        home: mHome.value.trim(),
-        away: mAway.value.trim(),
-        score: mScore.value.trim() || "vs",
-        time: mTime.value.trim(),
-        league: mLeague.value.trim(),
-        status: mStatus.value,
-        embed: safeUrl(mEmbed.value)
+        id: Date.now(), home: mHome.value.trim(), away: mAway.value.trim(),
+        score: mScore.value.trim() || "vs", time: mTime.value.trim(),
+        league: mLeague.value.trim(), status: mStatus.value, embed: safeUrl(mEmbed.value)
       });
       save(M_KEY, list);
       e.target.reset();
@@ -407,8 +293,7 @@
       const q = searchNews.value.trim().toLowerCase();
       const cat = filterCat.value;
       const list = load(N_KEY, defaultNews).filter(n =>
-        (cat === "all" || n.cat === cat) &&
-        (!q || `${n.title} ${n.body}`.toLowerCase().includes(q))
+        (cat === "all" || n.cat === cat) && (!q || `${n.title} ${n.body}`.toLowerCase().includes(q))
       );
       newsGrid.innerHTML = list.map(n => `
         <article class="card">
@@ -427,9 +312,7 @@
     window.openNews = (id) => {
       const n = load(N_KEY, defaultNews).find(x => x.id === id);
       if (!n) return;
-      modalCat.textContent = n.cat;
-      modalTitle.textContent = n.title;
-      modalBody.textContent = n.body;
+      modalCat.textContent = n.cat; modalTitle.textContent = n.title; modalBody.textContent = n.body;
       if (n.img) { modalImg.src = n.img; modalImg.classList.remove("hidden"); }
       else { modalImg.src = ""; modalImg.classList.add("hidden"); }
       newsModal.classList.remove("hidden");
@@ -440,13 +323,7 @@
     newsForm.onsubmit = (e) => {
       e.preventDefault();
       const list = load(N_KEY, defaultNews);
-      list.unshift({
-        id: Date.now(),
-        title: nTitle.value.trim(),
-        cat: nCat.value,
-        img: safeUrl(nImg.value),
-        body: nBody.value.trim()
-      });
+      list.unshift({ id: Date.now(), title: nTitle.value.trim(), cat: nCat.value, img: safeUrl(nImg.value), body: nBody.value.trim() });
       save(N_KEY, list);
       e.target.reset();
       document.querySelector('[data-tab="news"]').click();
@@ -468,21 +345,8 @@
       ).join("");
       const teams = sortTeams(data[activeLeague]?.teams || []);
       leagueBody.innerHTML = teams.map((t, i) => {
-        const gf = t.gf ?? 0;
-        const ga = t.ga ?? 0;
-        const gd = t.gd ?? (gf - ga);
-        return `
-          <tr>
-            <td>${i + 1}</td>
-            <td>${t.name}</td>
-            <td>${t.played ?? 0}</td>
-            <td><strong>${t.pts ?? 0}</strong></td>
-            <td>${gf}</td>
-            <td>${ga}</td>
-            <td>${gd > 0 ? "+" + gd : gd}</td>
-            <td><button type="button" onclick="fillTeam('${encodeURIComponent(t.name)}')">تعديل</button></td>
-          </tr>
-        `;
+        const gf = t.gf ?? 0, ga = t.ga ?? 0, gd = t.gd ?? (gf - ga);
+        return `<tr><td>${i + 1}</td><td>${t.name}</td><td>${t.played ?? 0}</td><td><strong>${t.pts ?? 0}</strong></td><td>${gf}</td><td>${ga}</td><td>${gd > 0 ? "+" + gd : gd}</td><td><button type="button" onclick="fillTeam('${encodeURIComponent(t.name)}')">تعديل</button></td></tr>`;
       }).join("");
     }
 
@@ -491,34 +355,39 @@
       const name = decodeURIComponent(enc);
       const t = (load(L_KEY, defaultLeagues)[activeLeague]?.teams || []).find(x => x.name === name);
       if (!t) return;
-      tName.value = t.name;
-      tPlayed.value = t.played ?? 0;
-      tPts.value = t.pts ?? 0;
-      tGf.value = t.gf ?? 0;
-      tGa.value = t.ga ?? 0;
+      tName.value = t.name; tPlayed.value = t.played ?? 0; tPts.value = t.pts ?? 0; tGf.value = t.gf ?? 0; tGa.value = t.ga ?? 0;
     };
 
     teamForm.onsubmit = (e) => {
       e.preventDefault();
       const data = load(L_KEY, defaultLeagues);
-      const gf = +tGf.value || 0;
-      const ga = +tGa.value || 0;
+      const gf = +tGf.value || 0, ga = +tGa.value || 0;
       const row = { name: tName.value.trim(), played: +tPlayed.value || 0, pts: +tPts.value || 0, gf, ga, gd: gf - ga };
       if (!data[activeLeague]) data[activeLeague] = cloneData(defaultLeagues[activeLeague]);
       const arr = data[activeLeague].teams;
       const idx = arr.findIndex(x => x.name === row.name);
       if (idx >= 0) arr[idx] = row; else arr.push(row);
-      save(L_KEY, data);
-      e.target.reset();
-      renderLeagues();
+      save(L_KEY, data); e.target.reset(); renderLeagues();
     };
 
     resetLeagues.onclick = () => {
       const data = load(L_KEY, defaultLeagues);
       data[activeLeague] = cloneData(defaultLeagues[activeLeague]);
-      save(L_KEY, data);
-      renderLeagues();
+      save(L_KEY, data); renderLeagues();
     };
+
+    async function syncMatchesJson() {
+      try {
+        const res = await fetch("./matches.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const remote = await res.json();
+        const list = Array.isArray(remote?.matches) ? remote.matches : (Array.isArray(remote) ? remote : null);
+        if (!list || !list.length) return;
+        save(M_KEY, list);
+        matchesMeta.textContent = "آخر تحديث للمباريات: " + new Date().toLocaleTimeString("ar");
+        renderMatches();
+      } catch {}
+    }
 
     async function syncStandingsJson() {
       try {
@@ -526,8 +395,7 @@
         if (!res.ok) return;
         const remote = await res.json();
         const keys = Object.keys(defaultLeagues);
-        const hasTeams = keys.some(k => Array.isArray(remote?.[k]?.teams) && remote[k].teams.length > 0);
-        if (!hasTeams) return;
+        if (!keys.some(k => Array.isArray(remote?.[k]?.teams) && remote[k].teams.length > 0)) return;
         const current = load(L_KEY, defaultLeagues);
         keys.forEach(k => { if (remote[k]?.teams?.length) current[k] = remote[k]; });
         save(L_KEY, current);
@@ -536,18 +404,14 @@
       } catch {}
     }
 
+    syncMatchesNow.onclick = syncMatchesJson;
     syncNow.onclick = syncStandingsJson;
-    searchMatch.oninput = renderMatches;
-    filterStatus.onchange = renderMatches;
-    searchNews.oninput = renderNews;
-    filterCat.onchange = renderNews;
+    searchMatch.oninput = renderMatches; filterStatus.onchange = renderMatches;
+    searchNews.oninput = renderNews; filterCat.onchange = renderNews;
 
-    initTabs();
-    renderMatches();
-    renderNews();
-    renderLeagues();
-    syncStandingsJson();
+    initTabs(); renderMatches(); renderNews(); renderLeagues();
+    syncMatchesJson(); syncStandingsJson();
+    setInterval(() => { syncMatchesJson(); syncStandingsJson(); }, 15 * 60 * 1000);
   </script>
 </body>
 </html>
-
