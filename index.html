@@ -3,825 +3,219 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عالم الكرة — أخبار، تحليلات وجداول كرة القدم</title>
-  <meta name="description" content="منصة متخصصة في كرة القدم: أخبار، قراءات تكتيكية، جداول الترتيب، ومقالات أصلية." />
-
-  <!-- ضع كود التحقق الخاص بـ Google AdSense هنا بعد قبول الموقع -->
-  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
-
+  <title>عالم الكرة — مباريات اليوم والترتيب</title>
   <style>
-    :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #16a34a;
-      --accent-hover: #22c55e;
-      --border: #334155;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-    }
-    header {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(11, 17, 32, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-wrap {
-      max-width: 1160px; margin: 0 auto; padding: 12px 16px;
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-    }
-    .brand { font-size: 1.25rem; font-weight: 800; color: var(--accent-hover); text-decoration: none; }
-    nav { display: flex; flex-wrap: wrap; gap: 8px; }
-    .nav-btn {
-      background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px;
-      padding: 7px 12px; cursor: pointer; font-size: 0.9rem;
-    }
-    .nav-btn.active, .nav-btn:hover {
-      background: var(--accent); color: #fff; border-color: var(--accent);
-    }
-    .container { max-width: 1160px; margin: 24px auto; padding: 0 16px; }
-    .ad-slot {
-      margin: 18px 0; padding: 14px; text-align: center;
-      border: 1px dashed var(--border); border-radius: 12px;
-      background: rgba(30, 41, 59, 0.45); color: var(--muted); font-size: 0.85rem;
-    }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-    input, select, textarea {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-family: inherit;
-    }
-    .toolbar input { flex: 1; min-width: 220px; }
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .badge {
-      align-self: flex-start; font-size: 0.78rem; padding: 3px 10px; border-radius: 999px;
-      background: rgba(34, 197, 94, 0.16); color: #86efac;
-    }
-    .meta { color: var(--muted); font-size: 0.85rem; }
-    .btn {
-      background: var(--accent); color: #fff; border: 0; border-radius: 8px;
-      padding: 9px 14px; cursor: pointer; font-weight: 700;
-    }
-    .btn:hover { background: var(--accent-hover); color: #052e16; }
-    .btn-ghost {
-      background: transparent; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 12px; cursor: pointer;
-    }
-    h2 { margin: 28px 0 12px; font-size: 1.2rem; }
-    table {
-      width: 100%; border-collapse: collapse; background: var(--card);
-      border-radius: 12px; overflow: hidden;
-    }
-    th, td { padding: 12px; text-align: right; border-bottom: 1px solid var(--border); }
-    th { background: var(--surface); color: var(--muted); }
-    .editor-form {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 18px; display: grid; gap: 12px;
-    }
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    footer {
-      margin-top: 40px; border-top: 1px solid var(--border); background: var(--surface);
-      padding: 24px 16px; color: var(--muted);
-    }
-    .footer-inner {
-      max-width: 1160px; margin: 0 auto;
-      display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center;
-    }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 12px; }
-    .footer-links button {
-      background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; text-decoration: underline;
-    }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
-    }
-    .modal {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; max-width: 680px; width: 100%; padding: 22px; max-height: 85vh; overflow: auto;
-    }
-    .hidden { display: none; }
+    :root { --bg:#0b1120; --card:#131c31; --line:#273553; --txt:#f8fafc; --muted:#94a3b8; --acc:#16a34a; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); }
+    header { position:sticky; top:0; z-index:10; background:#0f172a; border-bottom:1px solid var(--line); padding:12px 16px; }
+    .wrap { max-width:980px; margin:0 auto; }
+    .nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+    .btns { display:flex; gap:8px; flex-wrap:wrap; }
+    button, input, select { font-family:inherit; border-radius:8px; border:1px solid var(--line); padding:9px 12px; color:var(--txt); background:var(--card); }
+    button.active, button.primary { background:var(--acc); border-color:var(--acc); font-weight:700; cursor:pointer; }
+    button { cursor:pointer; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px; margin-top:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .muted { color:var(--muted); font-size:.9rem; }
+    .hidden { display:none; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; background:var(--card); border-radius:10px; overflow:hidden; }
+    th, td { padding:10px; border-bottom:1px solid var(--line); text-align:right; }
+    .player { width:100%; min-height:300px; border:1px solid var(--line); border-radius:12px; background:#000; margin-top:12px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="nav-wrap">
-      <a class="brand" href="#top" onclick="switchView('home')">⚽ عالم الكرة</a>
-      <nav id="mainNav">
-        <button class="nav-btn active" data-view="home">الرئيسية</button>
-        <button class="nav-btn" data-view="standings">الترتيب والمباريات</button>
-        <button class="nav-btn" data-view="editor">إضافة مقال</button>
-      </nav>
+    <div class="wrap nav">
+      <strong>⚽ عالم الكرة</strong>
+      <div class="btns">
+        <button class="active" data-tab="matches">المباريات</button>
+        <button data-tab="leagues">الدوريات الخمسة</button>
+        <button data-tab="admin">إضافة مباراة</button>
+      </div>
     </div>
   </header>
 
-  <main class="container" id="top">
-    <div class="ad-slot">مساحة إعلانية علوية (تُفعّل تلقائياً بعد ربط Google AdSense)</div>
-
-    <section id="view-home">
-      <div class="toolbar">
-        <input id="searchInput" type="search" placeholder="ابحث عن منتخب، نادي، خطة تكتيكية، أو بطولة..." />
-        <select id="catFilter" style="max-width: 220px;">
-          <option value="الكل">كل الأقسام</option>
-          <option value="المنتخبات">المنتخبات</option>
-          <option value="الدوريات">الدوريات</option>
-          <option value="تحليل تكتيكي">تحليل تكتيكي</option>
-          <option value="تاريخ الكرة">تاريخ الكرة</option>
+  <main class="wrap" style="padding:16px">
+    <section id="tab-matches">
+      <div class="row">
+        <input id="searchMatch" placeholder="ابحث عن فريق أو بطولة..." style="flex:1;min-width:200px" />
+        <select id="filterStatus">
+          <option value="all">الكل</option>
+          <option value="live">مباشر</option>
+          <option value="soon">قريباً</option>
+          <option value="done">انتهت</option>
         </select>
       </div>
-      <div class="grid" id="articlesGrid"></div>
+      <div id="matchesGrid" class="grid"></div>
+      <div id="playerBox" class="hidden" style="margin-top:18px">
+        <div class="row" style="justify-content:space-between">
+          <strong id="playerTitle">مشغل المباراة</strong>
+          <button id="closePlayer">إغلاق</button>
+        </div>
+        <iframe id="playerFrame" class="player" allowfullscreen referrerpolicy="no-referrer"></iframe>
+      </div>
     </section>
 
-    <section id="view-standings" class="hidden">
-      <h2>جدول ترتيب نموذجي (قابل للتحديث من API أو يدوياً)</h2>
+    <section id="tab-leagues" class="hidden">
+      <div id="leagueTabs" class="row"></div>
       <table>
         <thead>
-          <tr>
-            <th>#</th>
-            <th>الفريق / المنتخب</th>
-            <th>لعب</th>
-            <th>فوز</th>
-            <th>تعادل</th>
-            <th>خسارة</th>
-            <th>النقاط</th>
-          </tr>
+          <tr><th>#</th><th>الفريق</th><th>لعب</th><th>نقاط</th><th>تعديل</th></tr>
         </thead>
-        <tbody id="standingsRows"></tbody>
+        <tbody id="leagueBody"></tbody>
       </table>
-    </section>
-<section id="top5-leagues" dir="rtl" style="max-width:980px;margin:24px auto;padding:16px;border:1px solid #2b3440;border-radius:12px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;">
-  <h2 style="margin:0 0 12px;">جداول ترتيب الدوريات الخمس الكبرى (بشعارات النوادي)</h2>
-
-  <div id="league-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
-
-  <form id="league-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-    <input id="lg-team" type="text" placeholder="اسم الفريق (مثال: ريال مدريد)" required style="flex:1;min-width:160px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
-    <input id="lg-logo" type="url" placeholder="رابط شعار (اختياري https://...)" style="flex:1;min-width:180px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
-    <input id="lg-played" type="number" min="0" placeholder="لعب" required style="width:80px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
-    <input id="lg-points" type="number" min="0" placeholder="النقاط" required style="width:90px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
-    <input id="lg-gf" type="number" min="0" placeholder="الأهداف المسجلة" required style="width:130px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
-    <button type="submit" style="padding:8px 14px;border-radius:8px;border:0;background:#16a34a;color:#fff;cursor:pointer;font-weight:700;">حفظ / تعديل</button>
-    <button id="lg-reset" type="button" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:transparent;color:#e2e8f0;cursor:pointer;">إعادة الضبط</button>
-  </form>
-
-  <div style="overflow-x:auto;">
-    <table style="width:100%;border-collapse:collapse;text-align:right;">
-      <thead>
-        <tr style="border-bottom:1px solid #334155;color:#cbd5e1;">
-          <th style="padding:10px;">#</th>
-          <th style="padding:10px;">الشعار</th>
-          <th style="padding:10px;">الفريق</th>
-          <th style="padding:10px;">لعب</th>
-          <th style="padding:10px;">النقاط</th>
-          <th style="padding:10px;">الأهداف المسجلة</th>
-          <th style="padding:10px;">تعديل</th>
-        </tr>
-      </thead>
-      <tbody id="league-tbody"></tbody>
-    </table>
-  </div>
-</section>
-
-    <section id="view-editor" class="hidden">
-      <h2>إضافة مقال أصلي (يُحفظ محلياً في المتصفح)</h2>
-      <form class="editor-form" id="articleForm">
-        <div class="form-row">
-          <input id="titleInput" type="text" placeholder="عنوان المقال" required />
-          <select id="catInput">
-            <option value="المنتخبات">المنتخبات</option>
-            <option value="الدوريات">الدوريات</option>
-            <option value="تحليل تكتيكي">تحليل تكتيكي</option>
-            <option value="تاريخ الكرة">تاريخ الكرة</option>
-          </select>
-        </div>
-        <input id="summaryInput" type="text" placeholder="ملخص قصير يظهر في البطاقة" required />
-        <textarea id="bodyInput" rows="6" placeholder="اكتب محتوى المقال التحليلي أو التقرير هنا..." required></textarea>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn" type="submit">نشر المقال</button>
-          <button class="btn-ghost" type="button" id="resetArticles">استعادة المقالات الافتراضية</button>
-        </div>
+      <form id="teamForm" class="row" style="margin-top:12px">
+        <input id="tName" placeholder="اسم الفريق" required />
+        <input id="tPlayed" type="number" min="0" placeholder="لعب" style="width:90px" required />
+        <input id="tPts" type="number" min="0" placeholder="نقاط" style="width:90px" required />
+        <button class="primary" type="submit">حفظ الفريق</button>
+        <button type="button" id="resetLeagues">Reset</button>
       </form>
     </section>
 
-    <div class="ad-slot">مساحة إعلانية سفلية (تُفعّل تلقائياً بعد ربط Google AdSense)</div>
+    <section id="tab-admin" class="hidden">
+      <form id="matchForm" class="card">
+        <div class="row">
+          <input id="mHome" placeholder="الفريق الأول" required style="flex:1" />
+          <input id="mAway" placeholder="الفريق الثاني" required style="flex:1" />
+        </div>
+        <div class="row">
+          <input id="mLeague" placeholder="البطولة (مثال: الدوري الإنجليزي)" required style="flex:1" />
+          <input id="mTime" placeholder="التوقيت (مثال: 20:00)" required style="width:140px" />
+          <select id="mStatus">
+            <option value="live">مباشر</option>
+            <option value="soon">قريباً</option>
+            <option value="done">انتهت</option>
+          </select>
+        </div>
+        <input id="mEmbed" placeholder="رابط تضمين آمن (اختياري https://...)" />
+        <button class="primary" type="submit">إضافة المباراة</button>
+      </form>
+    </section>
   </main>
 
-  <footer>
-    <div class="footer-inner">
-      <div>© <span id="year"></span> عالم الكرة — محتوى رياضي أصلي.</div>
-      <div class="footer-links">
-        <button onclick="openPage('about')">من نحن</button>
-        <button onclick="openPage('privacy')">سياسة الخصوصية</button>
-        <button onclick="openPage('terms')">شروط الاستخدام</button>
-        <button onclick="openPage('contact')">اتصل بنا</button>
-      </div>
-    </div>
-  </footer>
-
-  <div class="modal-backdrop" id="modalBackdrop">
-    <div class="modal">
-      <div id="modalContent"></div>
-      <button class="btn" style="margin-top:16px" onclick="closeModal()">إغلاق</button>
-    </div>
-  </div>
-
   <script>
-    const STORAGE_KEY = "football_site_articles_v1";
-    const defaultArticles = [
-      {
-        id: 1,
-        title: "كيف يؤثر الضغط العالي المنظم على بناء اللعب من الخلف؟",
-        cat: "تحليل تكتيكي",
-        date: "اليوم",
-        summary: "قراءة في زاوية تمرير الظهير وتوقيت إغلاق محور الارتكاز.",
-        body: "يعتمد الضغط العالي الفعال على تقارب الخطوط وتوجيه الخصم نحو الخط الجانبي بدل العمق، مع جاهزية قلبي الدفاع لتغطية المساحات خلف الظهيرين."
-      },
-      {
-        id: 2,
-        title: "إدارة المداورة في البطولات القارية والمحلية",
-        cat: "المنتخبات",
-        date: "أمس",
-        summary: "الموازنة بين جاهزية التشكيل الأساسي وتفادي الإصابات العضلية.",
-        body: "تتطلب الأسابيع المزدحمة إشراك البدلاء في دقائق مدروسة للحفاظ على شدة الضغط في الشوط الثاني."
-      },
-      {
-        id: 3,
-        title: "تطور أدوار الأظهرة من التغطية إلى صناعة اللعب",
-        cat: "تاريخ الكرة",
-        date: "هذا الأسبوع",
-        summary: "من الظهير التقليدي إلى الظهير المقلوب داخل منطقة الوسط.",
-        body: "أعاد تطور الأنظمة الهجومية تعريف دور الظهير ليصبح صانع تفوق عددي في الثلث الأوسط."
-      }
+    const M_KEY = "kora_simple_matches_v1";
+    const L_KEY = "kora_simple_leagues_v1";
+
+    const defaultMatches = [
+      { id:1, home:"ريال مدريد", away:"برشلونة", league:"الدوري الإسباني", time:"20:00", status:"soon", embed:"" },
+      { id:2, home:"أرسنال", away:"ليفربول", league:"الدوري الإنجليزي", time:"17:30", status:"live", embed:"" }
     ];
 
-    const standings = [
-      { pos: 1, team: "نادي النخبة", p: 12, w: 9, d: 2, l: 1, pts: 29 },
-      { pos: 2, team: "المنتخب الأول", p: 12, w: 8, d: 2, l: 2, pts: 26 },
-      { pos: 3, team: "جمعية المستقبل", p: 12, w: 7, d: 3, l: 2, pts: 24 }
-    ];
-
-    const legalPages = {
-      about: {
-        title: "من نحن",
-        body: "منصة عالم الكرة مشروع تحريري مستقل يهدف إلى تقديم مقالات، تحليلات تكتيكية، وجداول معلومات حول كرة القدم بلغة واضحة."
-      },
-      privacy: {
-        title: "سياسة الخصوصية",
-        body: "نحترم خصوصية الزوار. قد تستخدم خدمات التحليلات والإعلانات (مثل Google AdSense) ملفات تعريف الارتباط (Cookies) لعرض إعلانات ملائمة وفق إعدادات المتصفح والقوانين المعمول بها."
-      },
-      terms: {
-        title: "شروط الاستخدام",
-        body: "جميع المقالات والتحليلات المنشورة مخصصة للاطلاع العام. يُمنع النسخ الكامل للمحتوى دون إذن، كما لا يتحمل الموقع مسؤولية أي تغييرات مفاجئة في جداول المباريات."
-      },
-      contact: {
-        title: "اتصل بنا",
-        body: "للتواصل التحريري أو الاستفسارات التجارية: contact@example.com (استبدل هذا البريد ببريد دومينك الرسمي قبل النشر)."
-      }
+    const defaultLeagues = {
+      epl: { name:"الإنجليزي", teams:[{name:"ليفربول",played:16,pts:39},{name:"أرسنال",played:16,pts:33}] },
+      laliga: { name:"الإسباني", teams:[{name:"برشلونة",played:17,pts:38},{name:"ريال مدريد",played:16,pts:36}] },
+      seriea: { name:"الإيطالي", teams:[{name:"أتالانتا",played:16,pts:37},{name:"نابولي",played:16,pts:35}] },
+      bundesliga: { name:"الألماني", teams:[{name:"بايرن ميونخ",played:15,pts:36},{name:"ليفركوزن",played:15,pts:32}] },
+      ligue1: { name:"الفرنسي", teams:[{name:"باريس سان جيرمان",played:15,pts:37},{name:"مارسيليا",played:15,pts:30}] }
     };
 
-    function loadArticles() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : defaultArticles;
-      } catch {
-        return defaultArticles;
-      }
-    }
+    let activeLeague = "epl";
+    const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || structuredClone(d); } catch { return structuredClone(d); } };
+    const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-    function saveArticles(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-    }
-
-    function renderArticles() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const cat = document.getElementById("catFilter").value;
-      const list = loadArticles().filter(a =>
-        (cat === "الكل" || a.cat === cat) &&
-        (!q || a.title.toLowerCase().includes(q) || a.summary.toLowerCase().includes(q))
-      );
-      const grid = document.getElementById("articlesGrid");
-      grid.innerHTML = list.map(a => `
-        <article class="card">
-          <span class="badge">${a.cat}</span>
-          <h3 style="margin:0">${a.title}</h3>
-          <div class="meta">${a.date}</div>
-          <p style="margin:0;color:#cbd5e1">${a.summary}</p>
-          <button class="btn" style="align-self:flex-start" onclick="openArticle(${a.id})">قراءة المقال</button>
-        </article>
-      `).join("") || "<p>لا توجد مقالات مطابقة.</p>";
-    }
-
-    window.openArticle = (id) => {
-      const a = loadArticles().find(item => item.id === id);
-      if (!a) return;
-      document.getElementById("modalContent").innerHTML = `
-        <span class="badge">${a.cat}</span>
-        <h3 style="margin:10px 0 4px">${a.title}</h3>
-        <div class="meta">${a.date}</div>
-        <p style="margin-top:14px;white-space:pre-line">${a.body}</p>
-      `;
-      document.getElementById("modalBackdrop").style.display = "flex";
-    };
-
-    window.openPage = (key) => {
-      const p = legalPages[key];
-      document.getElementById("modalContent").innerHTML = `<h3>${p.title}</h3><p>${p.body}</p>`;
-      document.getElementById("modalBackdrop").style.display = "flex";
-    };
-
-    window.closeModal = () => {
-      document.getElementById("modalBackdrop").style.display = "none";
-    };
-
-    window.switchView = (view) => {
-      ["home", "standings", "editor"].forEach(v => {
-        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
-      });
-      document.querySelectorAll(".nav-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.view === view);
-      });
-    };
-
-    document.querySelectorAll(".nav-btn").forEach(btn => {
-      btn.onclick = () => switchView(btn.dataset.view);
+    document.querySelectorAll("[data-tab]").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
+        ["matches","leagues","admin"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab));
+      };
     });
 
-    document.getElementById("searchInput").oninput = renderArticles;
-    document.getElementById("catFilter").onchange = renderArticles;
+    function renderMatches() {
+      const q = searchMatch.value.trim().toLowerCase();
+      const st = filterStatus.value;
+      const list = load(M_KEY, defaultMatches).filter(m =>
+        (st === "all" || m.status === st) &&
+        (!q || `${m.home} ${m.away} ${m.league}`.toLowerCase().includes(q))
+      );
+      const badge = { live:"🟢 مباشر", soon:"🕒 قريباً", done:"✅ انتهت" };
+      matchesGrid.innerHTML = list.map(m => `
+        <article class="card">
+          <div class="muted">${m.league} • ${badge[m.status] || m.status}</div>
+          <strong>${m.home} × ${m.away}</strong>
+          <div class="muted">الساعة: ${m.time}</div>
+          <div class="row">
+            ${m.embed ? `<button class="primary" onclick="openMatch(${m.id})">فتح المشغل</button>` : `<span class="muted">بدون رابط مضمّن</span>`}
+            <button onclick="delMatch(${m.id})">حذف</button>
+          </div>
+        </article>
+      `).join("") || `<p class="muted">لا توجد مباريات مطابقة.</p>`;
+    }
 
-    document.getElementById("articleForm").onsubmit = (e) => {
+    window.openMatch = (id) => {
+      const m = load(M_KEY, defaultMatches).find(x => x.id === id);
+      if (!m || !/^https:\/\//i.test(m.embed)) return;
+      playerTitle.textContent = `${m.home} × ${m.away}`;
+      playerFrame.src = m.embed;
+      playerBox.classList.remove("hidden");
+    };
+    closePlayer.onclick = () => { playerFrame.src = ""; playerBox.classList.add("hidden"); };
+    window.delMatch = (id) => { save(M_KEY, load(M_KEY, defaultMatches).filter(x => x.id !== id)); renderMatches(); };
+
+    matchForm.onsubmit = (e) => {
       e.preventDefault();
-      const list = loadArticles();
+      const list = load(M_KEY, defaultMatches);
+      const raw = mEmbed.value.trim();
       list.unshift({
         id: Date.now(),
-        title: document.getElementById("titleInput").value.trim(),
-        cat: document.getElementById("catInput").value,
-        date: "الآن",
-        summary: document.getElementById("summaryInput").value.trim(),
-        body: document.getElementById("bodyInput").value.trim()
+        home: mHome.value.trim(),
+        away: mAway.value.trim(),
+        league: mLeague.value.trim(),
+        time: mTime.value.trim(),
+        status: mStatus.value,
+        embed: /^https:\/\//i.test(raw) ? raw : ""
       });
-      saveArticles(list);
+      save(M_KEY, list);
       e.target.reset();
-      switchView("home");
-      renderArticles();
+      document.querySelector('[data-tab="matches"]').click();
+      renderMatches();
     };
 
-    document.getElementById("resetArticles").onclick = () => {
-      saveArticles(defaultArticles);
-      renderArticles();
+    function renderLeagues() {
+      const data = load(L_KEY, defaultLeagues);
+      leagueTabs.innerHTML = Object.entries(data).map(([k, v]) =>
+        `<button class="${k === activeLeague ? "active" : ""}" onclick="pickLeague('${k}')">${v.name}</button>`
+      ).join("");
+      const teams = [...(data[activeLeague]?.teams || [])].sort((a,b) => b.pts - a.pts);
+      leagueBody.innerHTML = teams.map((t, i) => `
+        <tr>
+          <td>${i + 1}</td><td>${t.name}</td><td>${t.played}</td><td><strong>${t.pts}</strong></td>
+          <td><button onclick="fillTeam('${encodeURIComponent(t.name)}')">تعديل</button></td>
+        </tr>
+      `).join("");
+    }
+    window.pickLeague = (k) => { activeLeague = k; renderLeagues(); };
+    window.fillTeam = (enc) => {
+      const name = decodeURIComponent(enc);
+      const t = (load(L_KEY, defaultLeagues)[activeLeague]?.teams || []).find(x => x.name === name);
+      if (!t) return;
+      tName.value = t.name; tPlayed.value = t.played; tPts.value = t.pts;
+    };
+    teamForm.onsubmit = (e) => {
+      e.preventDefault();
+      const data = load(L_KEY, defaultLeagues);
+      const row = { name: tName.value.trim(), played: +tPlayed.value || 0, pts: +tPts.value || 0 };
+      const arr = data[activeLeague].teams;
+      const idx = arr.findIndex(x => x.name === row.name);
+      if (idx >= 0) arr[idx] = row; else arr.push(row);
+      save(L_KEY, data);
+      e.target.reset();
+      renderLeagues();
+    };
+    resetLeagues.onclick = () => {
+      const data = load(L_KEY, defaultLeagues);
+      data[activeLeague] = structuredClone(defaultLeagues[activeLeague]);
+      save(L_KEY, data);
+      renderLeagues();
     };
 
-    document.getElementById("standingsRows").innerHTML = standings.map(r => `
-      <tr>
-        <td>${r.pos}</td><td>${r.team}</td><td>${r.p}</td>
-        <td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td><strong>${r.pts}</strong></td>
-      </tr>
-    `).join("");
-
-    document.getElementById("year").textContent = new Date().getFullYear();
-    renderArticles();
+    searchMatch.oninput = renderMatches;
+    filterStatus.onchange = renderMatches;
+    renderMatches();
+    renderLeagues();
   </script>
 </body>
 </html>
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عالم الكرة — أخبار، تحليلات ونقل مباشر</title>
-  <meta name="description" content="منصة متخصصة في كرة القدم: أخبار، نقل مباشر نصي، جداول الترتيب، ومقالات أصلية." />
-
-  <!-- ضع كود التحقق الخاص بـ Google AdSense هنا بعد قبول الموقع -->
-  <!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
-
-  <style>
-    :root {
-      --bg: #0b1120;
-      --surface: #111827;
-      --card: #1e293b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #16a34a;
-      --accent-hover: #22c55e;
-      --live: #ef4444;
-      --border: #334155;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.65;
-    }
-    header {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(11, 17, 32, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-    }
-    .nav-wrap {
-      max-width: 1160px; margin: 0 auto; padding: 12px 16px;
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-    }
-    .brand { font-size: 1.25rem; font-weight: 800; color: var(--accent-hover); text-decoration: none; }
-    nav { display: flex; flex-wrap: wrap; gap: 8px; }
-    .nav-btn {
-      background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px;
-      padding: 7px 12px; cursor: pointer; font-size: 0.9rem;
-    }
-    .nav-btn.active, .nav-btn:hover {
-      background: var(--accent); color: #fff; border-color: var(--accent);
-    }
-    .container { max-width: 1160px; margin: 24px auto; padding: 0 16px; }
-    .ad-slot {
-      margin: 18px 0; padding: 14px; text-align: center;
-      border: 1px dashed var(--border); border-radius: 12px;
-      background: rgba(30, 41, 59, 0.45); color: var(--muted); font-size: 0.85rem;
-    }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-    input, select, textarea {
-      width: 100%; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-family: inherit;
-    }
-    .toolbar input { flex: 1; min-width: 220px; }
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .badge {
-      align-self: flex-start; font-size: 0.78rem; padding: 3px 10px; border-radius: 999px;
-      background: rgba(34, 197, 94, 0.16); color: #86efac;
-    }
-    .live-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(239, 68, 68, 0.18); color: #fca5a5;
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
-    }
-    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
-    .scoreboard {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 20px; margin-bottom: 18px;
-      display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; text-align: center;
-    }
-    .score { font-size: 2rem; font-weight: 900; color: var(--accent-hover); }
-    .timeline { display: grid; gap: 10px; margin-top: 14px; }
-    .event-item {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start;
-    }
-    .min-box {
-      min-width: 52px; text-align: center; padding: 4px 8px; border-radius: 8px;
-      background: var(--card); font-weight: 800; color: #86efac;
-    }
-    .meta { color: var(--muted); font-size: 0.85rem; }
-    .btn {
-      background: var(--accent); color: #fff; border: 0; border-radius: 8px;
-      padding: 9px 14px; cursor: pointer; font-weight: 700;
-    }
-    .btn:hover { background: var(--accent-hover); color: #052e16; }
-    .btn-ghost {
-      background: transparent; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 12px; cursor: pointer;
-    }
-    h2 { margin: 24px 0 12px; font-size: 1.2rem; }
-    table {
-      width: 100%; border-collapse: collapse; background: var(--card);
-      border-radius: 12px; overflow: hidden;
-    }
-    th, td { padding: 12px; text-align: right; border-bottom: 1px solid var(--border); }
-    th { background: var(--surface); color: var(--muted); }
-    .editor-form {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 18px; display: grid; gap: 12px;
-    }
-    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-    footer {
-      margin-top: 40px; border-top: 1px solid var(--border); background: var(--surface);
-      padding: 24px 16px; color: var(--muted);
-    }
-    .footer-inner {
-      max-width: 1160px; margin: 0 auto;
-      display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center;
-    }
-    .footer-links { display: flex; flex-wrap: wrap; gap: 12px; }
-    .footer-links button {
-      background: none; border: 0; color: var(--text); cursor: pointer; padding: 0; text-decoration: underline;
-    }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
-    }
-    .modal {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; max-width: 680px; width: 100%; padding: 22px; max-height: 85vh; overflow: auto;
-    }
-    .hidden { display: none; }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="nav-wrap">
-      <a class="brand" href="#top" onclick="switchView('home')">⚽ عالم الكرة</a>
-      <nav id="mainNav">
-        <button class="nav-btn active" data-view="home">الرئيسية</button>
-        <button class="nav-btn" data-view="live">النقل المباشر</button>
-        <button class="nav-btn" data-view="standings">الترتيب</button>
-        <button class="nav-btn" data-view="editor">إضافة مقال</button>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container" id="top">
-    <div class="ad-slot">مساحة إعلانية علوية (تُفعّل تلقائياً بعد ربط Google AdSense)</div>
-
-    <section id="view-home">
-      <div class="toolbar">
-        <input id="searchInput" type="search" placeholder="ابحث عن منتخب، نادي، خطة تكتيكية، أو بطولة..." />
-        <select id="catFilter" style="max-width: 220px;">
-          <option value="الكل">كل الأقسام</option>
-          <option value="المنتخبات">المنتخبات</option>
-          <option value="الدوريات">الدوريات</option>
-          <option value="تحليل تكتيكي">تحليل تكتيكي</option>
-          <option value="تاريخ الكرة">تاريخ الكرة</option>
-        </select>
-      </div>
-      <div class="grid" id="articlesGrid"></div>
-    </section>
-
-    <section id="view-live" class="hidden">
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2>تغطية لحظية للمباراة</h2>
-        <span class="live-pill"><span class="live-dot"></span> <span id="liveStatusText">مباشر</span></span>
-      </div>
-
-      <div class="scoreboard">
-        <div>
-          <div style="font-weight:800; font-size:1.1rem;" id="homeTeamLabel">الفريق الأول</div>
-          <div class="meta">المستضيف</div>
-        </div>
-        <div>
-          <div class="score" id="scoreLabel">0 - 0</div>
-          <div class="meta" id="minuteLabel">الدقيقة 0'</div>
-        </div>
-        <div>
-          <div style="font-weight:800; font-size:1.1rem;" id="awayTeamLabel">الفريق الثاني</div>
-          <div class="meta">الضيف</div>
-        </div>
-      </div>
-
-      <form class="editor-form" id="liveForm">
-        <div class="form-row">
-          <input id="homeTeamInput" type="text" placeholder="اسم الفريق الأول" required />
-          <input id="awayTeamInput" type="text" placeholder="اسم الفريق الثاني" required />
-          <input id="scoreInput" type="text" placeholder="النتيجة (مثال: 2 - 1)" required />
-          <input id="minuteInput" type="text" placeholder="الدقيقة (مثال: 68')" required />
-        </div>
-        <div class="form-row">
-          <select id="eventTypeInput">
-            <option value="هدف">⚽ هدف</option>
-            <option value="فرصة">🔥 فرصة خطيرة</option>
-            <option value="بطاقة">🟨 بطاقة</option>
-            <option value="تبديل">🔄 تبديل</option>
-          </select>
-          <input id="eventDescInput" type="text" placeholder="وصف الحدث اللحظي..." required />
-        </div>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn" type="submit">تحديث النتيجة وإضافة حدث</button>
-          <button class="btn-ghost" type="button" id="resetLiveBtn">إعادة ضبط المباراة</button>
-        </div>
-      </form>
-
-      <div class="timeline" id="liveTimeline"></div>
-    </section>
-
-    <section id="view-stand
-<script>
-(() => {
-  const STORAGE_KEY = "kora_top5_leagues_logos_v1";
-
-  // شعارات SVG مخصصة (ألوان/رموز مستوحاة بدون روابط خارجية معرضة للحجب)
-  const CLUB_CRESTS = {
-    "arsenal": { bg: "#dc2626", accent: "#ffffff", text: "ARS" },
-    "man city": { bg: "#38bdf8", accent: "#0f172a", text: "MCI" },
-    "liverpool": { bg: "#b91c1c", accent: "#facc15", text: "LIV" },
-    "chelsea": { bg: "#1d4ed8", accent: "#ffffff", text: "CHE" },
-    "real madrid": { bg: "#f8fafc", accent: "#eab308", text: "RMA", darkText: true },
-    "barcelona": { bg: "#7e22ce", accent: "#dc2626", text: "FCB" },
-    "atletico madrid": { bg: "#dc2626", accent: "#f8fafc", text: "ATM" },
-    "inter": { bg: "#0284c7", accent: "#0f172a", text: "INT" },
-    "milan": { bg: "#991b1b", accent: "#0f172a", text: "MIL" },
-    "juventus": { bg: "#111827", accent: "#ffffff", text: "JUV" },
-    "bayern": { bg: "#dc2626", accent: "#ffffff", text: "FCB" },
-    "dortmund": { bg: "#facc15", accent: "#0f172a", text: "BVB", darkText: true },
-    "leverkusen": { bg: "#e11d48", accent: "#0f172a", text: "B04" },
-    "psg": { bg: "#1e3a8a", accent: "#dc2626", text: "PSG" },
-    "marseille": { bg: "#0ea5e9", accent: "#ffffff", text: "OM" },
-    "monaco": { bg: "#ef4444", accent: "#ffffff", text: "ASM" }
-  };
-
-  const defaultLeagues = {
-    epl: {
-      name: "الدوري الإنجليزي",
-      color: "#38bdf8",
-      teams: [
-        { name: "Liverpool", logoUrl: "", played: 16, points: 39, gf: 35 },
-        { name: "Arsenal", logoUrl: "", played: 16, points: 36, gf: 32 },
-        { name: "Man City", logoUrl: "", played: 16, points: 34, gf: 34 },
-        { name: "Chelsea", logoUrl: "", played: 16, points: 31, gf: 30 }
-      ]
-    },
-    laliga: {
-      name: "الدوري الإسباني",
-      color: "#f97316",
-      teams: [
-        { name: "Barcelona", logoUrl: "", played: 17, points: 38, gf: 48 },
-        { name: "Real Madrid", logoUrl: "", played: 17, points: 37, gf: 36 },
-        { name: "Atletico Madrid", logoUrl: "", played: 17, points: 35, gf: 29 }
-      ]
-    },
-    seriea: {
-      name: "الدوري الإيطالي",
-      color: "#22c55e",
-      teams: [
-        { name: "Inter", logoUrl: "", played: 16, points: 37, gf: 42 },
-        { name: "Juventus", logoUrl: "", played: 16, points: 31, gf: 27 },
-        { name: "Milan", logoUrl: "", played: 16, points: 29, gf: 26 }
-      ]
-    },
-    bundesliga: {
-      name: "الدوري الألماني",
-      color: "#ef4444",
-      teams: [
-        { name: "Bayern", logoUrl: "", played: 15, points: 36, gf: 47 },
-        { name: "Leverkusen", logoUrl: "", played: 15, points: 32, gf: 35 },
-        { name: "Dortmund", logoUrl: "", played: 15, points: 27, gf: 29 }
-      ]
-    },
-    ligue1: {
-      name: "الدوري الفرنسي",
-      color: "#a855f7",
-      teams: [
-        { name: "PSG", logoUrl: "", played: 16, points: 40, gf: 44 },
-        { name: "Marseille", logoUrl: "", played: 16, points: 33, gf: 36 },
-        { name: "Monaco", logoUrl: "", played: 16, points: 31, gf: 28 }
-      ]
-    }
-  };
-
-  let activeKey = "epl";
-
-  const cloneDefault = () => JSON.parse(JSON.stringify(defaultLeagues));
-
-  const loadData = () => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return saved && typeof saved === "object" ? saved : cloneDefault();
-    } catch {
-      return cloneDefault();
-    }
-  };
-
-  const saveData = (data) => localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-
-  const escapeAttr = (str = "") => String(str).replace(/[&<>"']/g, m => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[m]));
-
-  const crestSvgHtml = (teamName, accentFallback) => {
-    const key = String(teamName || "").trim().toLowerCase();
-    const match = Object.entries(CLUB_CRESTS).find(([k]) => key.includes(k));
-    const cfg = match ? match[1] : {
-      bg: "#1e293b",
-      accent: accentFallback || "#38bdf8",
-      text: (teamName || "FC").replace(/[^A-Za-z0-9\u0600-\u06FF]/g, "").slice(0, 3).toUpperCase() || "FC"
-    };
-    const textColor = cfg.darkText ? "#0f172a" : "#ffffff";
-    return `
-      <svg class="kora-crest-svg" width="34" height="34" viewBox="0 0 36 36" role="img" aria-label="${escapeAttr(teamName)}">
-        <path d="M18 2 L32 8 L29 23 L18 34 L7 23 L4 8 Z" fill="${cfg.bg}" stroke="${cfg.accent}" stroke-width="2.2"/>
-        <text x="18" y="21" text-anchor="middle" fill="${textColor}" font-size="9.5" font-family="system-ui,sans-serif" font-weight="800">${escapeAttr(cfg.text)}</text>
-      </svg>
-    `;
-  };
-
-  const logoCellHtml = (team, fallbackColor) => {
-    const svg = crestSvgHtml(team.name, fallbackColor);
-    if (!team.logoUrl) return svg;
-    const safeUrl = escapeAttr(team.logoUrl);
-    return `
-      <span style="display:inline-flex;align-items:center;position:relative;width:34px;height:34px;">
-        <img src="${safeUrl}" alt="${escapeAttr(team.name)}" width="34" height="34"
-             style="width:34px;height:34px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;"
-             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';" />
-        <span style="display:none;">${svg}</span>
-      </span>
-    `;
-  };
-
-  const renderTabs = () => {
-    const tabs = document.getElementById("league-tabs");
-    tabs.innerHTML = Object.entries(defaultLeagues).map(([key, cfg]) => {
-      const isActive = key === activeKey;
-      return `<button type="button" data-league="${key}" style="padding:8px 12px;border-radius:8px;border:1px solid ${isActive ? cfg.color : "#334155"};background:${isActive ? cfg.color : "#1e293b"};color:${isActive ? "#0f172a" : "#f8fafc"};font-weight:700;cursor:pointer;">${cfg.name}</button>`;
-    }).join("");
-
-    tabs.querySelectorAll("button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        activeKey = btn.dataset.league;
-        renderTabs();
-        renderTable();
-      });
-    });
-  };
-
-  const renderTable = () => {
-    const data = loadData();
-    const meta = defaultLeagues[activeKey];
-    const league = data[activeKey] || meta;
-    const tbody = document.getElementById("league-tbody");
-
-    const sorted = [...league.teams].sort((a, b) => b.points - a.points || b.gf - a.gf);
-    tbody.innerHTML = sorted.map((t, idx) => `
-      <tr style="border-bottom:1px solid #1e293b;">
-        <td style="padding:10px;">${idx + 1}</td>
-        <td style="padding:10px;">${logoCellHtml(t, meta.color)}</td>
-        <td style="padding:10px;font-weight:700;">${escapeAttr(t.name)}</td>
-        <td style="padding:10px;">${Number(t.played) || 0}</td>
-        <td style="padding:10px;"><strong>${Number(t.points) || 0}</strong></td>
-        <td style="padding:10px;">${Number(t.gf) || 0}</td>
-        <td style="padding:10px;">
-          <button type="button" onclick="fillLeagueTeam('${encodeURIComponent(t.name)}')" style="padding:4px 10px;border-radius:6px;border:0;background:#334155;color:#fff;cursor:pointer;">تعديل</button>
-        </td>
-      </tr>
-    `).join("");
-  };
-
-  window.fillLeagueTeam = (encodedName) => {
-    const name = decodeURIComponent(encodedName);
-    const data = loadData();
-    const team = (data[activeKey]?.teams || []).find(t => t.name === name);
-    if (!team) return;
-    document.getElementById("lg-team").value = team.name;
-    document.getElementById("lg-logo").value = team.logoUrl || "";
-    document.getElementById("lg-played").value = team.played;
-    document.getElementById("lg-points").value = team.points;
-    document.getElementById("lg-gf").value = team.gf;
-  };
-
-  document.getElementById("league-form").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const name = document.getElementById("lg-team").value.trim();
-    const rawLogo = document.getElementById("lg-logo").value.trim();
-    const logoUrl = /^https?:\/\//i.test(rawLogo) ? rawLogo : "";
-    const played = Math.max(0, Number(document.getElementById("lg-played").value) || 0);
-    const points = Math.max(0, Number(document.getElementById("lg-points").value) || 0);
-    const gf = Math.max(0, Number(document.getElementById("lg-gf").value) || 0);
-    if (!name) return;
-
-    const data = loadData();
-    if (!data[activeKey]) data[activeKey] = cloneDefault()[activeKey];
-    const teams = data[activeKey].teams;
-    const idx = teams.findIndex(t => t.name === name);
-    const row = { name, logoUrl, played, points, gf };
-    if (idx >= 0) teams[idx] = row;
-    else teams.push(row);
-
-    saveData(data);
-    renderTable();
-    e.target.reset();
-  });
-
-  document.getElementById("lg-reset").addEventListener("click", () => {
-    const data = loadData();
-    data[activeKey] = cloneDefault()[activeKey];
-    saveData(data);
-    renderTable();
-  });
-
-  renderTabs();
-  renderTable();
-
-</script>
