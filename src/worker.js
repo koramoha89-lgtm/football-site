@@ -1,4 +1,5 @@
 const KV_KEY = "KORA_SITE_DATA_V5";
+const COOKIE_NAME = "kora_admin_session";
 
 const LEAGUES_5 = [
   "الدوري الإنجليزي",
@@ -11,6 +12,7 @@ const LEAGUES_5 = [
 const SEED_DATA = {
   updatedAt: "2026-12-20T21:12:00.000Z",
   lastSyncStatus: "بيانات أولية جاهزة",
+  seeded: true,
   admins: [],
   today: [
     {
@@ -36,12 +38,50 @@ const SEED_DATA = {
       manual: false
     }
   ],
-  tomorrow: [],
-  results: [],
-  news: [],
+  tomorrow: [
+    {
+      id: "tm-seriea-1",
+      league: "الدوري الإيطالي",
+      home: "إنتر ميلان",
+      away: "ميلان",
+      time: "19:45 UTC",
+      status: "مجدولة",
+      streamUrl: "",
+      streamLabel: "بث مباشر",
+      manual: false
+    }
+  ],
+  results: [
+    {
+      id: "r-bundes-1",
+      league: "الدوري الألماني",
+      home: "بايرن ميونخ",
+      away: "دورتموند",
+      score: "3 - 1",
+      status: "انتهت",
+      streamUrl: "",
+      streamLabel: "ملخص",
+      manual: false
+    }
+  ],
+  news: [
+    {
+      id: "n-ligue1-1",
+      title: "انطلاق جولة جديدة في الدوريات الأوروبية الخمسة الكبرى",
+      source: "الدوري الفرنسي",
+      time: "اليوم",
+      manual: false
+    }
+  ],
   standings: {
-    "الدوري الإنجليزي": [],
-    "الدوري الإسباني": [],
+    "الدوري الإنجليزي": [
+      { pos: 1, team: "أرسنال", played: 16, pts: 39 },
+      { pos: 2, team: "ليفربول", played: 16, pts: 37 }
+    ],
+    "الدوري الإسباني": [
+      { pos: 1, team: "ريال مدريد", played: 17, pts: 41 },
+      { pos: 2, team: "برشلونة", played: 17, pts: 38 }
+    ],
     "الدوري الإيطالي": [],
     "الدوري الألماني": [],
     "الدوري الفرنسي": []
@@ -89,10 +129,40 @@ function parseCookies(request) {
   return out;
 }
 
-async function hashKey(secret) {
-  const bytes = new TextEncoder().encode(`kora-admin:${secret}`);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+function timingSafeEqual(a, b) {
+  const x = String(a || "");
+  const y = String(b || "");
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) {
+    diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function signSessionToken(secret, expMs) {
+  const payload = `${expMs}`;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(`kora-session:${secret}`),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(payload));
+  const hex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${payload}.${hex}`;
+}
+
+async function verifySessionToken(secret, token) {
+  if (!secret || !token || !token.includes(".")) return false;
+  const [expStr, sigHex] = token.split(".");
+  const expMs = Number(expStr);
+  if (!Number.isFinite(expMs) || Date.now() > expMs) return false;
+  const expected = await signSessionToken(secret, expMs);
+  const expectedSig = expected.split(".")[1];
+  return timingSafeEqual(sigHex, expectedSig);
 }
 
 async function getAuthInfo(request, env) {
@@ -100,11 +170,8 @@ async function getAuthInfo(request, env) {
   const adminKey = String(env?.ADMIN_KEY || "").trim();
   const cookies = parseCookies(request);
 
-  let keyValid = false;
-  if (adminKey) {
-    const expected = await hashKey(adminKey);
-    keyValid = Boolean(cookies.kora_admin && cookies.kora_admin === expected);
-  }
+  const token = cookies[COOKIE_NAME] || "";
+  const keySessionValid = adminKey ? await verifySessionToken(adminKey, token) : false;
 
   const cfEmail = String(request.headers.get("cf-access-authenticated-user-email") || "")
     .trim()
@@ -113,9 +180,9 @@ async function getAuthInfo(request, env) {
   let role = "guest";
   let email = cfEmail || "";
 
-  if (keyValid) {
+  if (keySessionValid) {
     role = "owner";
-    email = ownerEmail || "admin-key";
+    email = ownerEmail || "owner";
   } else if (cfEmail && ownerEmail && cfEmail === ownerEmail) {
     role = "owner";
   }
@@ -124,27 +191,40 @@ async function getAuthInfo(request, env) {
     authenticated: role === "owner" || role === "admin",
     role,
     email,
-    authMode: keyValid ? "admin_key" : (cfEmail ? "cf_access" : "none"),
+    authMode: keySessionValid ? "admin_key" : (cfEmail ? "cf_access" : "none"),
     ownerConfigured: Boolean(ownerEmail),
-    adminKeyConfigured: Boolean(adminKey)
+    adminKeyConfigured: Boolean(adminKey),
+    kvBound: Boolean(env?.KORA_KV)
   };
 }
 
 function normalizeDataShape(raw, fallback) {
   const standings = {};
   for (const lg of LEAGUES_5) {
-    standings[lg] = Array.isArray(raw?.standings?.[lg]) ? raw.standings[lg] : [];
+    const rows = Array.isArray(raw?.standings?.[lg]) ? raw.standings[lg] : fallback.standings[lg] || [];
+    standings[lg] = rows;
   }
+
+  const rawObj = raw && typeof raw === "object" ? raw : {};
+  const hasAnyContent =
+    (Array.isArray(rawObj.today) && rawObj.today.length > 0) ||
+    (Array.isArray(rawObj.tomorrow) && rawObj.tomorrow.length > 0) ||
+    (Array.isArray(rawObj.results) && rawObj.results.length > 0) ||
+    (Array.isArray(rawObj.news) && rawObj.news.length > 0);
+
+  const shouldHydrateSeed = !rawObj.seeded && !hasAnyContent;
+
   return {
     ...fallback,
-    ...(raw && typeof raw === "object" ? raw : {}),
-    updatedAt: raw?.updatedAt || fallback.updatedAt,
-    lastSyncStatus: raw?.lastSyncStatus || fallback.lastSyncStatus,
-    admins: Array.isArray(raw?.admins) ? raw.admins : [],
-    today: Array.isArray(raw?.today) ? raw.today : fallback.today,
-    tomorrow: Array.isArray(raw?.tomorrow) ? raw.tomorrow : [],
-    results: Array.isArray(raw?.results) ? raw.results : [],
-    news: Array.isArray(raw?.news) ? raw.news : [],
+    ...rawObj,
+    seeded: true,
+    updatedAt: rawObj.updatedAt || fallback.updatedAt,
+    lastSyncStatus: rawObj.lastSyncStatus || fallback.lastSyncStatus,
+    admins: Array.isArray(rawObj.admins) ? rawObj.admins : [],
+    today: shouldHydrateSeed ? fallback.today : (Array.isArray(rawObj.today) ? rawObj.today : []),
+    tomorrow: shouldHydrateSeed ? fallback.tomorrow : (Array.isArray(rawObj.tomorrow) ? rawObj.tomorrow : []),
+    results: shouldHydrateSeed ? fallback.results : (Array.isArray(rawObj.results) ? rawObj.results : []),
+    news: shouldHydrateSeed ? fallback.news : (Array.isArray(rawObj.news) ? rawObj.news : []),
     standings
   };
 }
@@ -154,11 +234,11 @@ async function getSiteData(env) {
   if (!env?.KORA_KV) return fallback;
   try {
     const raw = await env.KORA_KV.get(KV_KEY, { type: "json" });
-    if (!raw || typeof raw !== "object") {
-      await env.KORA_KV.put(KV_KEY, JSON.stringify(fallback));
-      return fallback;
+    const normalized = normalizeDataShape(raw, fallback);
+    if (!raw || typeof raw !== "object" || (!raw.seeded && !raw.today?.length && !raw.news?.length)) {
+      await env.KORA_KV.put(KV_KEY, JSON.stringify(normalized));
     }
-    return normalizeDataShape(raw, fallback);
+    return normalized;
   } catch {
     return fallback;
   }
@@ -168,6 +248,7 @@ async function saveSiteData(env, data, statusText) {
   const payload = normalizeDataShape(
     {
       ...data,
+      seeded: true,
       updatedAt: new Date().toISOString(),
       lastSyncStatus: statusText || data.lastSyncStatus || "محدث يدوياً"
     },
@@ -197,7 +278,7 @@ function mergePeriodicSync(current) {
   return base;
 }
 
-function renderAdminLoginHtml(errorText = "") {
+function renderAdminLoginHtml(errorText = "", keyMissing = false) {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -206,20 +287,24 @@ function renderAdminLoginHtml(errorText = "") {
   <title>دخول الإدارة - عالم الكرة</title>
   <style>
     body { margin:0; font-family:system-ui,sans-serif; background:#0b1220; color:#f8fafc; display:grid; place-items:center; min-height:100vh; padding:16px; }
-    .box { width:100%; max-width:380px; background:#152036; border:1px solid #283856; border-radius:14px; padding:20px; }
+    .box { width:100%; max-width:390px; background:#152036; border:1px solid #283856; border-radius:14px; padding:22px; }
     input, button { width:100%; padding:12px; border-radius:10px; border:1px solid #283856; font-size:1rem; margin-top:10px; box-sizing:border-box; }
     input { background:#0b1220; color:#f8fafc; }
-    button { background:#22c55e; color:#052e16; font-weight:700; cursor:pointer; }
-    .err { color:#fca5a5; font-size:0.9rem; margin-top:8px; }
+    button { background:#22c55e; color:#052e16; font-weight:700; cursor:pointer; border:none; }
+    .err { color:#fca5a5; font-size:0.9rem; margin-top:10px; line-height:1.5; }
+    .hint { color:#94a3b8; font-size:0.85rem; margin-top:6px; line-height:1.5; }
+    a { color:#86efac; text-decoration:none; font-size:0.9rem; display:inline-block; margin-top:14px; }
   </style>
 </head>
 <body>
   <form class="box" method="POST" action="/admin/login">
-    <h2 style="margin:0 0 8px;">دخول الإدارة</h2>
-    <div style="color:#94a3b8;font-size:0.9rem;">أدخل رمز ADMIN_KEY للنشر والتعديل</div>
+    <h2 style="margin:0 0 6px;">دخول الإدارة</h2>
+    <div class="hint">أدخل رمز <code>ADMIN_KEY</code> للنشر والتعديل من داخل الموقع فقط.</div>
+    ${keyMissing ? '<div class="err">تنبيه: متغير ADMIN_KEY غير مقروء في إعدادات الـ Worker حالياً.</div>' : ""}
     <input type="password" name="key" placeholder="الرمز السري" required autofocus />
     <button type="submit">دخول</button>
     ${errorText ? `<div class="err">${errorText}</div>` : ""}
+    <a href="/">العودة إلى الصفحة الرئيسية</a>
   </form>
 </body>
 </html>`;
@@ -274,6 +359,11 @@ function renderSiteHtml(data, auth) {
       </div>
 
       <div class="card">
+        <h2 style="margin:0 0 10px;">جميع العناصر المنشورة (تعديل / حذف سريع)</h2>
+        <div id="admin-items-list"></div>
+      </div>
+
+      <div class="card">
         <h2 style="margin:0 0 10px;">تحديث ترتيب فريق</h2>
         <form id="standing-form" class="grid">
           <select id="st-league">
@@ -303,8 +393,8 @@ function renderSiteHtml(data, auth) {
       <div class="card">
         <h2 style="margin:0 0 10px;">أدوات الصيانة</h2>
         <div class="row">
-          <button type="button" class="secondary" id="sync-btn">مزامنة الآن (/api/sync)</button>
-          <button type="button" class="danger" id="reset-btn">إعادة ضبط البيانات (/api/reset)</button>
+          <button type="button" class="secondary" id="sync-btn">مزامنة الآن</button>
+          <button type="button" class="danger" id="reset-btn">إعادة ضبط البيانات</button>
         </div>
         <div id="msg" class="meta" style="margin-top:10px;"></div>
       </div>
@@ -372,6 +462,13 @@ function renderSiteHtml(data, auth) {
     const IS_ADMIN = Boolean(AUTH.authenticated);
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
+    function formatDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString("ar-MA", { dateStyle: "short", timeStyle: "short" });
+    }
+
     function setMsg(text) {
       const el = document.getElementById("msg");
       if (el) el.textContent = text;
@@ -419,6 +516,31 @@ function renderSiteHtml(data, auth) {
       }).join("");
     }
 
+    function renderAdminItems() {
+      const box = document.getElementById("admin-items-list");
+      if (!box || !IS_ADMIN) return;
+      const labels = { today: "مباريات اليوم", tomorrow: "مباريات الغد", results: "النتائج", news: "الأخبار" };
+      const rows = [];
+      for (const sec of ["today", "tomorrow", "results", "news"]) {
+        for (const item of (state[sec] || [])) {
+          const title = sec === "news" ? (item.title || "") : \`\${item.home || ""} vs \${item.away || ""}\`;
+          rows.push(\`
+            <div class="row" style="padding:8px 0;border-bottom:1px solid #283856;">
+              <div>
+                <div class="meta">\${esc(labels[sec])} · \${esc(item.league || item.source || "")}</div>
+                <div><strong>\${esc(title)}</strong></div>
+              </div>
+              <div class="row">
+                <button class="secondary" data-edit="\${esc(sec)}|\${esc(item.id)}">تعديل</button>
+                <button class="danger" data-del="\${esc(sec)}|\${esc(item.id)}">حذف</button>
+              </div>
+            </div>
+          \`);
+        }
+      }
+      box.innerHTML = rows.length ? rows.join("") : '<div class="meta">لا توجد عناصر منشورة.</div>';
+    }
+
     function renderAdmins() {
       const box = document.getElementById("admins-list");
       if (!box || !IS_ADMIN) return;
@@ -438,13 +560,15 @@ function renderSiteHtml(data, auth) {
     function render() {
       const meta = document.getElementById("sync-meta");
       if (meta) {
-        meta.textContent = \`\${state.lastSyncStatus || ""} · آخر تحديث: \${state.updatedAt || ""}\`;
+        const kvNote = AUTH.kvBound ? "KV متصل" : "KV غير مربوط (وضع مؤقت)";
+        meta.textContent = \`\${state.lastSyncStatus || ""} · \${kvNote} · آخر تحديث: \${formatDate(state.updatedAt)}\`;
       }
       document.getElementById("panel-today").innerHTML = renderMatches("today", state.today);
       document.getElementById("panel-tomorrow").innerHTML = renderMatches("tomorrow", state.tomorrow);
       document.getElementById("panel-results").innerHTML = renderMatches("results", state.results);
       document.getElementById("panel-news").innerHTML = renderNews(state.news);
       document.getElementById("panel-standings").innerHTML = renderStandings(state.standings);
+      renderAdminItems();
       renderAdmins();
     }
 
@@ -632,35 +756,48 @@ export default {
       const form = await request.formData().catch(() => null);
       const key = String(form?.get("key") || "").trim();
       const expected = String(env?.ADMIN_KEY || "").trim();
-      if (!expected || key !== expected) {
-        return new Response(renderAdminLoginHtml("الرمز غير صحيح"), {
+
+      if (!expected) {
+        return new Response(renderAdminLoginHtml("ADMIN_KEY غير مضبوط في إعدادات الـ Worker", true), {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" }
+        });
+      }
+
+      if (!timingSafeEqual(key, expected)) {
+        return new Response(renderAdminLoginHtml("الرمز غير صحيح", false), {
           status: 401,
           headers: { "content-type": "text/html; charset=utf-8" }
         });
       }
-      const cookieVal = await hashKey(key);
+
+      const expMs = Date.now() + 30 * 24 * 60 * 60 * 1000;
+      const token = await signSessionToken(expected, expMs);
+      const secureFlag = url.protocol === "https:" ? "; Secure" : "";
+
       return new Response(null, {
         status: 302,
         headers: {
           Location: "/admin",
-          "Set-Cookie": `kora_admin=${cookieVal}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`
+          "Set-Cookie": `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly${secureFlag}; SameSite=Lax; Max-Age=2592000`
         }
       });
     }
 
     if (path === "/admin/logout") {
+      const secureFlag = url.protocol === "https:" ? "; Secure" : "";
       return new Response(null, {
         status: 302,
         headers: {
           Location: "/",
-          "Set-Cookie": "kora_admin=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0"
+          "Set-Cookie": `${COOKIE_NAME}=; Path=/; HttpOnly${secureFlag}; SameSite=Lax; Max-Age=0`
         }
       });
     }
 
     if (path === "/admin") {
       if (!isAdmin) {
-        return new Response(renderAdminLoginHtml(), {
+        return new Response(renderAdminLoginHtml("", !auth.adminKeyConfigured), {
           status: 200,
           headers: { "content-type": "text/html; charset=utf-8" }
         });
