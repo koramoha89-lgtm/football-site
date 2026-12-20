@@ -46,7 +46,7 @@
         <button type="button" class="active" data-tab="matches">المباريات</button>
         <button type="button" data-tab="news">الأخبار</button>
         <button type="button" data-tab="leagues">الدوريات الكبرى</button>
-        <button type="button" data-tab="admin">إضافة محتوى</button>
+        <button type="button" data-tab="admin">إدارة خاصة</button>
       </div>
     </div>
   </header>
@@ -101,20 +101,22 @@
       <div style="overflow-x:auto">
         <table>
           <thead>
-            <tr><th>#</th><th>الفريق</th><th>لعب</th><th>نقاط</th><th>له</th><th>عليه</th><th>الفارق</th><th>تعديل</th></tr>
+            <tr><th>#</th><th>الفريق</th><th>لعب</th><th>نقاط</th><th>له</th><th>عليه</th><th>الفارق</th><th class="admin-only hidden">تعديل</th></tr>
           </thead>
           <tbody id="leagueBody"></tbody>
         </table>
       </div>
-      <form id="teamForm" class="row" style="margin-top:12px">
+      <div class="row" style="margin-top:12px">
+        <button type="button" id="syncNow">مزامنة الآن</button>
+        <button type="button" id="resetLeagues" class="admin-only hidden">Reset</button>
+      </div>
+      <form id="teamForm" class="row admin-only hidden" style="margin-top:10px">
         <input id="tName" placeholder="اسم الفريق" required />
         <input id="tPlayed" type="number" min="0" placeholder="لعب" style="width:85px" required />
         <input id="tPts" type="number" min="0" placeholder="نقاط" style="width:85px" required />
         <input id="tGf" type="number" min="0" placeholder="له" style="width:80px" required />
         <input id="tGa" type="number" min="0" placeholder="عليه" style="width:80px" required />
         <button class="primary" type="submit">حفظ الفريق</button>
-        <button type="button" id="syncNow">مزامنة الآن</button>
-        <button type="button" id="resetLeagues">Reset</button>
       </form>
     </section>
 
@@ -123,43 +125,59 @@
     </div>
 
     <section id="tab-admin" class="hidden">
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-        <form id="matchForm" class="card">
-          <strong>إضافة مباراة</strong>
-          <div class="row">
-            <input id="mHome" placeholder="الفريق الأول" required style="flex:1" />
-            <input id="mAway" placeholder="الفريق الثاني" required style="flex:1" />
-          </div>
-          <div class="row">
-            <input id="mScore" placeholder="النتيجة (مثال: 1 - 0 أو vs)" style="flex:1" />
-            <input id="mTime" placeholder="التوقيت (20:00)" required style="width:110px" />
-          </div>
-          <div class="row">
-            <input id="mLeague" placeholder="البطولة" required style="flex:1" />
-            <select id="mStatus">
-              <option value="soon">لم تبدأ</option>
-              <option value="live">مباشر</option>
-              <option value="done">انتهت</option>
-            </select>
-          </div>
-          <input id="mEmbed" placeholder="رابط تضمين مسموح (اختياري https://...)" />
-          <button class="primary" type="submit">نشر المباراة</button>
+      <div id="adminLockBox" class="card" style="max-width:420px">
+        <strong>دخول المدير فقط</strong>
+        <span class="muted">أدخل رمز الإدارة لإظهار أدوات الإضافة والتعديل والحذف.</span>
+        <form id="unlockForm" class="row">
+          <input id="adminPassInput" type="password" placeholder="رمز الإدارة" required style="flex:1" />
+          <button class="primary" type="submit">فتح القفل</button>
         </form>
+        <span id="unlockMsg" class="muted"></span>
+      </div>
 
-        <form id="newsForm" class="card">
-          <strong>إضافة خبر رياضي</strong>
-          <input id="nTitle" placeholder="عنوان الخبر" required />
-          <div class="row">
-            <select id="nCat" style="flex:1">
-              <option value="بطولات">بطولات</option>
-              <option value="انتقالات">انتقالات</option>
-              <option value="تقارير">تقارير</option>
-            </select>
-            <input id="nImg" placeholder="رابط صورة (اختياري https://...)" style="flex:2" />
-          </div>
-          <textarea id="nBody" rows="4" placeholder="نص الخبر..." required></textarea>
-          <button class="primary" type="submit">نشر الخبر</button>
-        </form>
+      <div id="adminPanel" class="hidden">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <span class="pill">وضع الإدارة مفعل</span>
+          <button type="button" id="lockAdminBtn">قفل لوحة الإدارة</button>
+        </div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+          <form id="matchForm" class="card">
+            <strong>إضافة مباراة</strong>
+            <div class="row">
+              <input id="mHome" placeholder="الفريق الأول" required style="flex:1" />
+              <input id="mAway" placeholder="الفريق الثاني" required style="flex:1" />
+            </div>
+            <div class="row">
+              <input id="mScore" placeholder="النتيجة (مثال: 1 - 0 أو vs)" style="flex:1" />
+              <input id="mTime" placeholder="التوقيت (20:00)" required style="width:110px" />
+            </div>
+            <div class="row">
+              <input id="mLeague" placeholder="البطولة" required style="flex:1" />
+              <select id="mStatus">
+                <option value="soon">لم تبدأ</option>
+                <option value="live">مباشر</option>
+                <option value="done">انتهت</option>
+              </select>
+            </div>
+            <input id="mEmbed" placeholder="رابط تضمين مسموح (اختياري https://...)" />
+            <button class="primary" type="submit">نشر المباراة</button>
+          </form>
+
+          <form id="newsForm" class="card">
+            <strong>إضافة خبر رياضي</strong>
+            <input id="nTitle" placeholder="عنوان الخبر" required />
+            <div class="row">
+              <select id="nCat" style="flex:1">
+                <option value="بطولات">بطولات</option>
+                <option value="انتقالات">انتقالات</option>
+                <option value="تقارير">تقارير</option>
+              </select>
+              <input id="nImg" placeholder="رابط صورة (اختياري https://...)" style="flex:2" />
+            </div>
+            <textarea id="nBody" rows="4" placeholder="نص الخبر..." required></textarea>
+            <button class="primary" type="submit">نشر الخبر</button>
+          </form>
+        </div>
       </div>
     </section>
   </main>
@@ -180,11 +198,19 @@
   </div>
 
   <script>
-    const M_KEY = "kora_matches_v7";
-    const N_KEY = "kora_news_v7";
-    const L_KEY = "kora_leagues_v7";
+    const ADMIN_PASS = "kora2026";
+    const AUTH_KEY = "kora_admin_unlocked_v10";
+    const M_KEY = "kora_matches_v10";
+    const N_KEY = "kora_news_v10";
+    const L_KEY = "kora_leagues_v10";
     const cloneData = (d) => JSON.parse(JSON.stringify(d));
     const safeUrl = (u) => /^https:\/\//i.test((u || "").trim()) ? u.trim() : "";
+
+    Object.keys(localStorage)
+      .filter((k) => /^kora_(matches|news|leagues)_v[1-9]$/.test(k))
+      .forEach((k) => localStorage.removeItem(k));
+
+    let isAdmin = sessionStorage.getItem(AUTH_KEY) === "1";
 
     const defaultMatches = [
       { id:101, home:"نادي سندرلاند", away:"كريستال بالاس", score:"1 - 2", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" },
@@ -221,6 +247,22 @@
     const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || cloneData(d); } catch { return cloneData(d); } };
     const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
+    function syncAdminUI() {
+      adminLockBox.classList.toggle("hidden", isAdmin);
+      adminPanel.classList.toggle("hidden", !isAdmin);
+      document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin));
+      renderMatches(); renderNews(); renderLeagues();
+    }
+
+    unlockForm.onsubmit = (e) => {
+      e.preventDefault();
+      if (adminPassInput.value === ADMIN_PASS) {
+        isAdmin = true; sessionStorage.setItem(AUTH_KEY, "1");
+        unlockMsg.textContent = ""; adminPassInput.value = ""; syncAdminUI();
+      } else { unlockMsg.textContent = "الرمز غير صحيح."; }
+    };
+    lockAdminBtn.onclick = () => { isAdmin = false; sessionStorage.removeItem(AUTH_KEY); syncAdminUI(); };
+
     function initTabs() {
       const btns = document.querySelectorAll("[data-tab]");
       const tabs = ["matches", "news", "leagues", "admin"];
@@ -236,12 +278,23 @@
       });
     }
 
+    window.setMatchLink = (id) => {
+      if (!isAdmin) return;
+      const list = load(M_KEY, defaultMatches);
+      const m = list.find(x => x.id === id);
+      if (!m) return;
+      const input = prompt("حط رابط النقل المباشر (https://... أو خليه فارغ للحذف):", m.embed || "");
+      if (input === null) return;
+      m.embed = safeUrl(input);
+      save(M_KEY, list);
+      renderMatches();
+    };
+
     function renderMatches() {
       const q = searchMatch.value.trim().toLowerCase();
       const st = filterStatus.value;
       const list = load(M_KEY, defaultMatches).filter(m =>
-        (st === "all" || m.status === st) &&
-        (!q || `${m.home} ${m.away} ${m.league}`.toLowerCase().includes(q))
+        (st === "all" || m.status === st) && (!q || `${m.home} ${m.away} ${m.league}`.toLowerCase().includes(q))
       );
       const label = { live:"مباشر", soon:"لم تبدأ", done:"انتهت" };
       matchesGrid.innerHTML = list.map(m => `
@@ -251,14 +304,13 @@
             <span class="pill ${m.status === "live" ? "live" : ""}">${label[m.status] || m.status}</span>
           </div>
           <div class="match-head">
-            <strong>${m.home}</strong>
-            <span class="score">${m.score || "vs"}</span>
-            <strong>${m.away}</strong>
+            <strong>${m.home}</strong><span class="score">${m.score || "vs"}</span><strong>${m.away}</strong>
           </div>
           <div class="muted">التوقيت: ${m.time}</div>
           <div class="row">
             ${m.embed ? `<button type="button" class="primary" onclick="openMatch(${m.id})">فتح المتابعة</button>` : `<span class="muted">متابعة نصية</span>`}
-            <button type="button" onclick="delMatch(${m.id})">حذف</button>
+            ${isAdmin ? `<button type="button" onclick="setMatchLink(${m.id})">${m.embed ? "تعديل الرابط" : "إضافة رابط البث"}</button>` : ""}
+            ${isAdmin ? `<button type="button" onclick="delMatch(${m.id})">حذف</button>` : ""}
           </div>
         </article>
       `).join("") || `<p class="muted">لا توجد مباريات مطابقة.</p>`;
@@ -268,42 +320,30 @@
       const m = load(M_KEY, defaultMatches).find(x => x.id === id);
       const url = safeUrl(m?.embed);
       if (!url) return;
-      playerTitle.textContent = `${m.home} × ${m.away}`;
-      playerFrame.src = url;
-      playerBox.classList.remove("hidden");
+      playerTitle.textContent = `${m.home} × ${m.away}`; playerFrame.src = url; playerBox.classList.remove("hidden");
     };
     closePlayer.onclick = () => { playerFrame.src = ""; playerBox.classList.add("hidden"); };
-    window.delMatch = (id) => { save(M_KEY, load(M_KEY, defaultMatches).filter(x => x.id !== id)); renderMatches(); };
+    window.delMatch = (id) => { if (!isAdmin) return; save(M_KEY, load(M_KEY, defaultMatches).filter(x => x.id !== id)); renderMatches(); };
 
     matchForm.onsubmit = (e) => {
-      e.preventDefault();
+      e.preventDefault(); if (!isAdmin) return;
       const list = load(M_KEY, defaultMatches);
-      list.unshift({
-        id: Date.now(), home: mHome.value.trim(), away: mAway.value.trim(),
-        score: mScore.value.trim() || "vs", time: mTime.value.trim(),
-        league: mLeague.value.trim(), status: mStatus.value, embed: safeUrl(mEmbed.value)
-      });
-      save(M_KEY, list);
-      e.target.reset();
-      document.querySelector('[data-tab="matches"]').click();
-      renderMatches();
+      list.unshift({ id:Date.now(), home:mHome.value.trim(), away:mAway.value.trim(), score:mScore.value.trim()||"vs", time:mTime.value.trim(), league:mLeague.value.trim(), status:mStatus.value, embed:safeUrl(mEmbed.value) });
+      save(M_KEY, list); e.target.reset(); document.querySelector('[data-tab="matches"]').click(); renderMatches();
     };
 
     function renderNews() {
-      const q = searchNews.value.trim().toLowerCase();
-      const cat = filterCat.value;
-      const list = load(N_KEY, defaultNews).filter(n =>
-        (cat === "all" || n.cat === cat) && (!q || `${n.title} ${n.body}`.toLowerCase().includes(q))
-      );
+      const q = searchNews.value.trim().toLowerCase(); const cat = filterCat.value;
+      const list = load(N_KEY, defaultNews).filter(n => (cat === "all" || n.cat === cat) && (!q || `${n.title} ${n.body}`.toLowerCase().includes(q)));
       newsGrid.innerHTML = list.map(n => `
         <article class="card">
           ${n.img ? `<img class="news-img" src="${n.img}" alt="" loading="lazy" />` : ""}
           <span class="pill" style="width:fit-content">${n.cat}</span>
           <strong>${n.title}</strong>
-          <p class="muted" style="margin:0;line-height:1.5">${n.body.slice(0, 110)}${n.body.length > 110 ? "..." : ""}</p>
+          <p class="muted" style="margin:0;line-height:1.5">${n.body.slice(0,110)}${n.body.length>110?"...":""}</p>
           <div class="row">
             <button type="button" class="primary" onclick="openNews(${n.id})">قراءة الخبر</button>
-            <button type="button" onclick="delNews(${n.id})">حذف</button>
+            ${isAdmin ? `<button type="button" onclick="delNews(${n.id})">حذف</button>` : ""}
           </div>
         </article>
       `).join("") || `<p class="muted">لا توجد أخبار مطابقة.</p>`;
@@ -313,21 +353,17 @@
       const n = load(N_KEY, defaultNews).find(x => x.id === id);
       if (!n) return;
       modalCat.textContent = n.cat; modalTitle.textContent = n.title; modalBody.textContent = n.body;
-      if (n.img) { modalImg.src = n.img; modalImg.classList.remove("hidden"); }
-      else { modalImg.src = ""; modalImg.classList.add("hidden"); }
+      if (n.img) { modalImg.src = n.img; modalImg.classList.remove("hidden"); } else { modalImg.src = ""; modalImg.classList.add("hidden"); }
       newsModal.classList.remove("hidden");
     };
     window.closeNews = () => { newsModal.classList.add("hidden"); modalImg.src = ""; };
-    window.delNews = (id) => { save(N_KEY, load(N_KEY, defaultNews).filter(x => x.id !== id)); renderNews(); };
+    window.delNews = (id) => { if (!isAdmin) return; save(N_KEY, load(N_KEY, defaultNews).filter(x => x.id !== id)); renderNews(); };
 
     newsForm.onsubmit = (e) => {
-      e.preventDefault();
+      e.preventDefault(); if (!isAdmin) return;
       const list = load(N_KEY, defaultNews);
-      list.unshift({ id: Date.now(), title: nTitle.value.trim(), cat: nCat.value, img: safeUrl(nImg.value), body: nBody.value.trim() });
-      save(N_KEY, list);
-      e.target.reset();
-      document.querySelector('[data-tab="news"]').click();
-      renderNews();
+      list.unshift({ id:Date.now(), title:nTitle.value.trim(), cat:nCat.value, img:safeUrl(nImg.value), body:nBody.value.trim() });
+      save(N_KEY, list); e.target.reset(); document.querySelector('[data-tab="news"]').click(); renderNews();
     };
 
     function sortTeams(teams) {
@@ -346,23 +382,24 @@
       const teams = sortTeams(data[activeLeague]?.teams || []);
       leagueBody.innerHTML = teams.map((t, i) => {
         const gf = t.gf ?? 0, ga = t.ga ?? 0, gd = t.gd ?? (gf - ga);
-        return `<tr><td>${i + 1}</td><td>${t.name}</td><td>${t.played ?? 0}</td><td><strong>${t.pts ?? 0}</strong></td><td>${gf}</td><td>${ga}</td><td>${gd > 0 ? "+" + gd : gd}</td><td><button type="button" onclick="fillTeam('${encodeURIComponent(t.name)}')">تعديل</button></td></tr>`;
+        return `<tr><td>${i+1}</td><td>${t.name}</td><td>${t.played??0}</td><td><strong>${t.pts??0}</strong></td><td>${gf}</td><td>${ga}</td><td>${gd>0?"+"+gd:gd}</td>${isAdmin?`<td><button type="button" onclick="fillTeam('${encodeURIComponent(t.name)}')">تعديل</button></td>`:""}</tr>`;
       }).join("");
     }
 
     window.pickLeague = (k) => { activeLeague = k; renderLeagues(); };
     window.fillTeam = (enc) => {
+      if (!isAdmin) return;
       const name = decodeURIComponent(enc);
       const t = (load(L_KEY, defaultLeagues)[activeLeague]?.teams || []).find(x => x.name === name);
       if (!t) return;
-      tName.value = t.name; tPlayed.value = t.played ?? 0; tPts.value = t.pts ?? 0; tGf.value = t.gf ?? 0; tGa.value = t.ga ?? 0;
+      tName.value = t.name; tPlayed.value = t.played??0; tPts.value = t.pts??0; tGf.value = t.gf??0; tGa.value = t.ga??0;
     };
 
     teamForm.onsubmit = (e) => {
-      e.preventDefault();
+      e.preventDefault(); if (!isAdmin) return;
       const data = load(L_KEY, defaultLeagues);
-      const gf = +tGf.value || 0, ga = +tGa.value || 0;
-      const row = { name: tName.value.trim(), played: +tPlayed.value || 0, pts: +tPts.value || 0, gf, ga, gd: gf - ga };
+      const gf = +tGf.value||0, ga = +tGa.value||0;
+      const row = { name:tName.value.trim(), played:+tPlayed.value||0, pts:+tPts.value||0, gf, ga, gd:gf-ga };
       if (!data[activeLeague]) data[activeLeague] = cloneData(defaultLeagues[activeLeague]);
       const arr = data[activeLeague].teams;
       const idx = arr.findIndex(x => x.name === row.name);
@@ -370,15 +407,17 @@
       save(L_KEY, data); e.target.reset(); renderLeagues();
     };
 
-    resetLeagues.onclick = () => {
-      const data = load(L_KEY, defaultLeagues);
-      data[activeLeague] = cloneData(defaultLeagues[activeLeague]);
-      save(L_KEY, data); renderLeagues();
+    resetLeagues.onclick = async () => {
+      if (!isAdmin) return;
+      localStorage.removeItem(L_KEY);
+      save(L_KEY, cloneData(defaultLeagues));
+      renderLeagues();
+      await syncStandingsJson();
     };
 
     async function syncMatchesJson() {
       try {
-        const res = await fetch("./matches.json?t=" + Date.now(), { cache: "no-store" });
+        const res = await fetch("./matches.json?t=" + Date.now(), { cache:"no-store" });
         if (!res.ok) return;
         const remote = await res.json();
         const list = Array.isArray(remote?.matches) ? remote.matches : (Array.isArray(remote) ? remote : null);
@@ -391,7 +430,7 @@
 
     async function syncStandingsJson() {
       try {
-        const res = await fetch("./standings.json?t=" + Date.now(), { cache: "no-store" });
+        const res = await fetch("./standings.json?t=" + Date.now(), { cache:"no-store" });
         if (!res.ok) return;
         const remote = await res.json();
         const keys = Object.keys(defaultLeagues);
@@ -405,11 +444,11 @@
     }
 
     syncMatchesNow.onclick = syncMatchesJson;
-    syncNow.onclick = syncStandingsJson;
+    syncNow.onclick = async () => { localStorage.removeItem(L_KEY); renderLeagues(); await syncStandingsJson(); };
     searchMatch.oninput = renderMatches; filterStatus.onchange = renderMatches;
     searchNews.oninput = renderNews; filterCat.onchange = renderNews;
 
-    initTabs(); renderMatches(); renderNews(); renderLeagues();
+    initTabs(); syncAdminUI();
     syncMatchesJson(); syncStandingsJson();
     setInterval(() => { syncMatchesJson(); syncStandingsJson(); }, 15 * 60 * 1000);
   </script>
