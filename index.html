@@ -164,6 +164,38 @@
         <tbody id="standingsRows"></tbody>
       </table>
     </section>
+<section id="top5-leagues" dir="rtl" style="max-width:980px;margin:24px auto;padding:16px;border:1px solid #2b3440;border-radius:12px;background:#0f172a;color:#f8fafc;font-family:system-ui,sans-serif;">
+  <h2 style="margin:0 0 12px;">جداول ترتيب الدوريات الخمس الكبرى (بشعارات النوادي)</h2>
+
+  <div id="league-tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
+
+  <form id="league-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+    <input id="lg-team" type="text" placeholder="اسم الفريق (مثال: ريال مدريد)" required style="flex:1;min-width:160px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
+    <input id="lg-logo" type="url" placeholder="رابط شعار (اختياري https://...)" style="flex:1;min-width:180px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
+    <input id="lg-played" type="number" min="0" placeholder="لعب" required style="width:80px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
+    <input id="lg-points" type="number" min="0" placeholder="النقاط" required style="width:90px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
+    <input id="lg-gf" type="number" min="0" placeholder="الأهداف المسجلة" required style="width:130px;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;" />
+    <button type="submit" style="padding:8px 14px;border-radius:8px;border:0;background:#16a34a;color:#fff;cursor:pointer;font-weight:700;">حفظ / تعديل</button>
+    <button id="lg-reset" type="button" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:transparent;color:#e2e8f0;cursor:pointer;">إعادة الضبط</button>
+  </form>
+
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;text-align:right;">
+      <thead>
+        <tr style="border-bottom:1px solid #334155;color:#cbd5e1;">
+          <th style="padding:10px;">#</th>
+          <th style="padding:10px;">الشعار</th>
+          <th style="padding:10px;">الفريق</th>
+          <th style="padding:10px;">لعب</th>
+          <th style="padding:10px;">النقاط</th>
+          <th style="padding:10px;">الأهداف المسجلة</th>
+          <th style="padding:10px;">تعديل</th>
+        </tr>
+      </thead>
+      <tbody id="league-tbody"></tbody>
+    </table>
+  </div>
+</section>
 
     <section id="view-editor" class="hidden">
       <h2>إضافة مقال أصلي (يُحفظ محلياً في المتصفح)</h2>
@@ -586,3 +618,210 @@
     </section>
 
     <section id="view-stand
+<script>
+(() => {
+  const STORAGE_KEY = "kora_top5_leagues_logos_v1";
+
+  // شعارات SVG مخصصة (ألوان/رموز مستوحاة بدون روابط خارجية معرضة للحجب)
+  const CLUB_CRESTS = {
+    "arsenal": { bg: "#dc2626", accent: "#ffffff", text: "ARS" },
+    "man city": { bg: "#38bdf8", accent: "#0f172a", text: "MCI" },
+    "liverpool": { bg: "#b91c1c", accent: "#facc15", text: "LIV" },
+    "chelsea": { bg: "#1d4ed8", accent: "#ffffff", text: "CHE" },
+    "real madrid": { bg: "#f8fafc", accent: "#eab308", text: "RMA", darkText: true },
+    "barcelona": { bg: "#7e22ce", accent: "#dc2626", text: "FCB" },
+    "atletico madrid": { bg: "#dc2626", accent: "#f8fafc", text: "ATM" },
+    "inter": { bg: "#0284c7", accent: "#0f172a", text: "INT" },
+    "milan": { bg: "#991b1b", accent: "#0f172a", text: "MIL" },
+    "juventus": { bg: "#111827", accent: "#ffffff", text: "JUV" },
+    "bayern": { bg: "#dc2626", accent: "#ffffff", text: "FCB" },
+    "dortmund": { bg: "#facc15", accent: "#0f172a", text: "BVB", darkText: true },
+    "leverkusen": { bg: "#e11d48", accent: "#0f172a", text: "B04" },
+    "psg": { bg: "#1e3a8a", accent: "#dc2626", text: "PSG" },
+    "marseille": { bg: "#0ea5e9", accent: "#ffffff", text: "OM" },
+    "monaco": { bg: "#ef4444", accent: "#ffffff", text: "ASM" }
+  };
+
+  const defaultLeagues = {
+    epl: {
+      name: "الدوري الإنجليزي",
+      color: "#38bdf8",
+      teams: [
+        { name: "Liverpool", logoUrl: "", played: 16, points: 39, gf: 35 },
+        { name: "Arsenal", logoUrl: "", played: 16, points: 36, gf: 32 },
+        { name: "Man City", logoUrl: "", played: 16, points: 34, gf: 34 },
+        { name: "Chelsea", logoUrl: "", played: 16, points: 31, gf: 30 }
+      ]
+    },
+    laliga: {
+      name: "الدوري الإسباني",
+      color: "#f97316",
+      teams: [
+        { name: "Barcelona", logoUrl: "", played: 17, points: 38, gf: 48 },
+        { name: "Real Madrid", logoUrl: "", played: 17, points: 37, gf: 36 },
+        { name: "Atletico Madrid", logoUrl: "", played: 17, points: 35, gf: 29 }
+      ]
+    },
+    seriea: {
+      name: "الدوري الإيطالي",
+      color: "#22c55e",
+      teams: [
+        { name: "Inter", logoUrl: "", played: 16, points: 37, gf: 42 },
+        { name: "Juventus", logoUrl: "", played: 16, points: 31, gf: 27 },
+        { name: "Milan", logoUrl: "", played: 16, points: 29, gf: 26 }
+      ]
+    },
+    bundesliga: {
+      name: "الدوري الألماني",
+      color: "#ef4444",
+      teams: [
+        { name: "Bayern", logoUrl: "", played: 15, points: 36, gf: 47 },
+        { name: "Leverkusen", logoUrl: "", played: 15, points: 32, gf: 35 },
+        { name: "Dortmund", logoUrl: "", played: 15, points: 27, gf: 29 }
+      ]
+    },
+    ligue1: {
+      name: "الدوري الفرنسي",
+      color: "#a855f7",
+      teams: [
+        { name: "PSG", logoUrl: "", played: 16, points: 40, gf: 44 },
+        { name: "Marseille", logoUrl: "", played: 16, points: 33, gf: 36 },
+        { name: "Monaco", logoUrl: "", played: 16, points: 31, gf: 28 }
+      ]
+    }
+  };
+
+  let activeKey = "epl";
+
+  const cloneDefault = () => JSON.parse(JSON.stringify(defaultLeagues));
+
+  const loadData = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return saved && typeof saved === "object" ? saved : cloneDefault();
+    } catch {
+      return cloneDefault();
+    }
+  };
+
+  const saveData = (data) => localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+  const escapeAttr = (str = "") => String(str).replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+
+  const crestSvgHtml = (teamName, accentFallback) => {
+    const key = String(teamName || "").trim().toLowerCase();
+    const match = Object.entries(CLUB_CRESTS).find(([k]) => key.includes(k));
+    const cfg = match ? match[1] : {
+      bg: "#1e293b",
+      accent: accentFallback || "#38bdf8",
+      text: (teamName || "FC").replace(/[^A-Za-z0-9\u0600-\u06FF]/g, "").slice(0, 3).toUpperCase() || "FC"
+    };
+    const textColor = cfg.darkText ? "#0f172a" : "#ffffff";
+    return `
+      <svg class="kora-crest-svg" width="34" height="34" viewBox="0 0 36 36" role="img" aria-label="${escapeAttr(teamName)}">
+        <path d="M18 2 L32 8 L29 23 L18 34 L7 23 L4 8 Z" fill="${cfg.bg}" stroke="${cfg.accent}" stroke-width="2.2"/>
+        <text x="18" y="21" text-anchor="middle" fill="${textColor}" font-size="9.5" font-family="system-ui,sans-serif" font-weight="800">${escapeAttr(cfg.text)}</text>
+      </svg>
+    `;
+  };
+
+  const logoCellHtml = (team, fallbackColor) => {
+    const svg = crestSvgHtml(team.name, fallbackColor);
+    if (!team.logoUrl) return svg;
+    const safeUrl = escapeAttr(team.logoUrl);
+    return `
+      <span style="display:inline-flex;align-items:center;position:relative;width:34px;height:34px;">
+        <img src="${safeUrl}" alt="${escapeAttr(team.name)}" width="34" height="34"
+             style="width:34px;height:34px;object-fit:contain;border-radius:6px;background:#fff;padding:2px;"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='inline-block';" />
+        <span style="display:none;">${svg}</span>
+      </span>
+    `;
+  };
+
+  const renderTabs = () => {
+    const tabs = document.getElementById("league-tabs");
+    tabs.innerHTML = Object.entries(defaultLeagues).map(([key, cfg]) => {
+      const isActive = key === activeKey;
+      return `<button type="button" data-league="${key}" style="padding:8px 12px;border-radius:8px;border:1px solid ${isActive ? cfg.color : "#334155"};background:${isActive ? cfg.color : "#1e293b"};color:${isActive ? "#0f172a" : "#f8fafc"};font-weight:700;cursor:pointer;">${cfg.name}</button>`;
+    }).join("");
+
+    tabs.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeKey = btn.dataset.league;
+        renderTabs();
+        renderTable();
+      });
+    });
+  };
+
+  const renderTable = () => {
+    const data = loadData();
+    const meta = defaultLeagues[activeKey];
+    const league = data[activeKey] || meta;
+    const tbody = document.getElementById("league-tbody");
+
+    const sorted = [...league.teams].sort((a, b) => b.points - a.points || b.gf - a.gf);
+    tbody.innerHTML = sorted.map((t, idx) => `
+      <tr style="border-bottom:1px solid #1e293b;">
+        <td style="padding:10px;">${idx + 1}</td>
+        <td style="padding:10px;">${logoCellHtml(t, meta.color)}</td>
+        <td style="padding:10px;font-weight:700;">${escapeAttr(t.name)}</td>
+        <td style="padding:10px;">${Number(t.played) || 0}</td>
+        <td style="padding:10px;"><strong>${Number(t.points) || 0}</strong></td>
+        <td style="padding:10px;">${Number(t.gf) || 0}</td>
+        <td style="padding:10px;">
+          <button type="button" onclick="fillLeagueTeam('${encodeURIComponent(t.name)}')" style="padding:4px 10px;border-radius:6px;border:0;background:#334155;color:#fff;cursor:pointer;">تعديل</button>
+        </td>
+      </tr>
+    `).join("");
+  };
+
+  window.fillLeagueTeam = (encodedName) => {
+    const name = decodeURIComponent(encodedName);
+    const data = loadData();
+    const team = (data[activeKey]?.teams || []).find(t => t.name === name);
+    if (!team) return;
+    document.getElementById("lg-team").value = team.name;
+    document.getElementById("lg-logo").value = team.logoUrl || "";
+    document.getElementById("lg-played").value = team.played;
+    document.getElementById("lg-points").value = team.points;
+    document.getElementById("lg-gf").value = team.gf;
+  };
+
+  document.getElementById("league-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("lg-team").value.trim();
+    const rawLogo = document.getElementById("lg-logo").value.trim();
+    const logoUrl = /^https?:\/\//i.test(rawLogo) ? rawLogo : "";
+    const played = Math.max(0, Number(document.getElementById("lg-played").value) || 0);
+    const points = Math.max(0, Number(document.getElementById("lg-points").value) || 0);
+    const gf = Math.max(0, Number(document.getElementById("lg-gf").value) || 0);
+    if (!name) return;
+
+    const data = loadData();
+    if (!data[activeKey]) data[activeKey] = cloneDefault()[activeKey];
+    const teams = data[activeKey].teams;
+    const idx = teams.findIndex(t => t.name === name);
+    const row = { name, logoUrl, played, points, gf };
+    if (idx >= 0) teams[idx] = row;
+    else teams.push(row);
+
+    saveData(data);
+    renderTable();
+    e.target.reset();
+  });
+
+  document.getElementById("lg-reset").addEventListener("click", () => {
+    const data = loadData();
+    data[activeKey] = cloneDefault()[activeKey];
+    saveData(data);
+    renderTable();
+  });
+
+  renderTabs();
+  renderTable();
+})();
+</script>
