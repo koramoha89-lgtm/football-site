@@ -94,8 +94,342 @@
     </section>
 
     <section id="tab-leagues" class="hidden">
-      <div id="leagueTabs" class="row"></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <div id="leagueTabs" class="row"></div>
+        <span id="syncMeta" class="muted">آخر تحديث: محلي</span>
+      </div>
       <div style="overflow-x:auto">
         <table>
           <thead>
-            <tr><th>#</th><th>الف
+            <tr><th>#</th><th>الفريق</th><th>لعب</th><th>نقاط</th><th>له</th><th>عليه</th><th>الفارق</th><th>تعديل</th></tr>
+          </thead>
+          <tbody id="leagueBody"></tbody>
+        </table>
+      </div>
+      <form id="teamForm" class="row" style="margin-top:12px">
+        <input id="tName" placeholder="اسم الفريق" required />
+        <input id="tPlayed" type="number" min="0" placeholder="لعب" style="width:85px" required />
+        <input id="tPts" type="number" min="0" placeholder="نقاط" style="width:85px" required />
+        <input id="tGf" type="number" min="0" placeholder="له" style="width:80px" required />
+        <input id="tGa" type="number" min="0" placeholder="عليه" style="width:80px" required />
+        <button class="primary" type="submit">حفظ الفريق</button>
+        <button type="button" id="syncNow">مزامنة الآن</button>
+        <button type="button" id="resetLeagues">Reset</button>
+      </form>
+    </section>
+
+    <!-- مساحة إعلانية وسطية (AdSense) -->
+    <div class="ad-box" aria-label="إعلان وسطي">
+      <span class="ad-label">مساحة إعلانية وسطية (Google AdSense)</span>
+      <!--
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="2222222222" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+      -->
+    </div>
+
+    <section id="tab-admin" class="hidden">
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+        <form id="matchForm" class="card">
+          <strong>إضافة مباراة</strong>
+          <div class="row">
+            <input id="mHome" placeholder="الفريق الأول" required style="flex:1" />
+            <input id="mAway" placeholder="الفريق الثاني" required style="flex:1" />
+          </div>
+          <div class="row">
+            <input id="mScore" placeholder="النتيجة (مثال: 1 - 0 أو vs)" style="flex:1" />
+            <input id="mTime" placeholder="التوقيت (20:00)" required style="width:110px" />
+          </div>
+          <div class="row">
+            <input id="mLeague" placeholder="البطولة" required style="flex:1" />
+            <select id="mStatus">
+              <option value="soon">لم تبدأ</option>
+              <option value="live">مباشر</option>
+              <option value="done">انتهت</option>
+            </select>
+          </div>
+          <input id="mEmbed" placeholder="رابط تضمين مسموح (اختياري https://...)" />
+          <button class="primary" type="submit">نشر المباراة</button>
+        </form>
+
+        <form id="newsForm" class="card">
+          <strong>إضافة خبر رياضي</strong>
+          <input id="nTitle" placeholder="عنوان الخبر" required />
+          <div class="row">
+            <select id="nCat" style="flex:1">
+              <option value="بطولات">بطولات</option>
+              <option value="انتقالات">انتقالات</option>
+              <option value="تقارير">تقارير</option>
+            </select>
+            <input id="nImg" placeholder="رابط صورة (اختياري https://...)" style="flex:2" />
+          </div>
+          <textarea id="nBody" rows="4" placeholder="نص الخبر..." required></textarea>
+          <button class="primary" type="submit">نشر الخبر</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="newsModal" class="modal-bg hidden" onclick="if(event.target===this)closeNews()">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <span id="modalCat" class="pill"></span>
+        <button onclick="closeNews()">إغلاق</button>
+      </div>
+      <h3 id="modalTitle" style="margin:0 0 8px"></h3>
+      <img id="modalImg" class="news-img hidden" alt="" style="height:220px;margin-bottom:10px" />
+      <p id="modalBody" style="line-height:1.7;margin:0;white-space:pre-line"></p>
+      <div class="ad-box" style="margin-top:14px;min-height:70px">
+        <span class="ad-label">مساحة إعلانية داخل المقال (Google AdSense)</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const M_KEY = "kora_matches_v4";
+    const N_KEY = "kora_news_v4";
+    const L_KEY = "kora_leagues_v4";
+    const cloneData = (d) => JSON.parse(JSON.stringify(d));
+    const safeUrl = (u) => /^https:\/\//i.test((u || "").trim()) ? u.trim() : "";
+
+    const defaultMatches = [
+      { id:1, home:"ريال مدريد", away:"برشلونة", score:"vs", time:"20:00", league:"الدوري الإسباني", status:"soon", embed:"" },
+      { id:2, home:"أرسنال", away:"ليفربول", score:"1 - 1", time:"مباشر", league:"الدوري الإنجليزي", status:"live", embed:"" }
+    ];
+
+    const defaultNews = [
+      { id:1, cat:"بطولات", title:"ملخص أبرز مواجهات الجولة الأوروبية", img:"", body:"تتواصل المنافسة القوية في كبرى البطولات مع تقارب النقاط بين فرق الصدارة." },
+      { id:2, cat:"انتقالات", title:"تحركات مبكرة للأندية قبل الميركاتو المقبل", img:"", body:"تبحث عدة أندية عن تدعيم خط الوسط والهجوم لتعويض الإصابات وتدوير التشكيلة." }
+    ];
+
+    const defaultLeagues = {
+      epl: { name:"الإنجليزي", teams:[{name:"ليفربول",played:16,pts:39,gf:37,ga:16,gd:21},{name:"أرسنال",played:16,pts:33,gf:32,ga:15,gd:17}] },
+      laliga: { name:"الإسباني", teams:[{name:"برشلونة",played:17,pts:38,gf:48,ga:19,gd:29},{name:"ريال مدريد",played:16,pts:36,gf:34,ga:14,gd:20}] },
+      seriea: { name:"الإيطالي", teams:[{name:"أتالانتا",played:16,pts:37,gf:42,ga:19,gd:23},{name:"نابولي",played:16,pts:35,gf:26,ga:12,gd:14}] },
+      bundesliga: { name:"الألماني", teams:[{name:"بايرن ميونخ",played:15,pts:36,gf:47,ga:13,gd:34},{name:"ليفركوزن",played:15,pts:32,gf:37,ga:20,gd:17}] },
+      ligue1: { name:"الفرنسي", teams:[{name:"باريس سان جيرمان",played:15,pts:37,gf:40,ga:14,gd:26},{name:"مارسيليا",played:15,pts:30,gf:33,ga:19,gd:14}] }
+    };
+
+    let activeLeague = "epl";
+    const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || cloneData(d); } catch { return cloneData(d); } };
+    const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+    function initTabs() {
+      const btns = document.querySelectorAll("[data-tab]");
+      const tabs = ["matches", "news", "leagues", "admin"];
+      btns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.tab;
+          btns.forEach((b) => b.classList.toggle("active", b === btn));
+          tabs.forEach((t) => {
+            const el = document.getElementById("tab-" + t);
+            if (el) el.classList.toggle("hidden", t !== target);
+          });
+        });
+      });
+    }
+
+    function renderMatches() {
+      const q = searchMatch.value.trim().toLowerCase();
+      const st = filterStatus.value;
+      const list = load(M_KEY, defaultMatches).filter(m =>
+        (st === "all" || m.status === st) &&
+        (!q || `${m.home} ${m.away} ${m.league}`.toLowerCase().includes(q))
+      );
+      const label = { live:"مباشر", soon:"لم تبدأ", done:"انتهت" };
+      matchesGrid.innerHTML = list.map(m => `
+        <article class="card">
+          <div class="match-head">
+            <span class="muted">${m.league}</span>
+            <span class="pill ${m.status === "live" ? "live" : ""}">${label[m.status] || m.status}</span>
+          </div>
+          <div class="match-head">
+            <strong>${m.home}</strong>
+            <span class="score">${m.score || "vs"}</span>
+            <strong>${m.away}</strong>
+          </div>
+          <div class="muted">التوقيت: ${m.time}</div>
+          <div class="row">
+            ${m.embed ? `<button class="primary" onclick="openMatch(${m.id})">فتح المتابعة</button>` : `<span class="muted">متابعة نصية</span>`}
+            <button onclick="delMatch(${m.id})">حذف</button>
+          </div>
+        </article>
+      `).join("") || `<p class="muted">لا توجد مباريات مطابقة.</p>`;
+    }
+
+    window.openMatch = (id) => {
+      const m = load(M_KEY, defaultMatches).find(x => x.id === id);
+      const url = safeUrl(m?.embed);
+      if (!url) return;
+      playerTitle.textContent = `${m.home} × ${m.away}`;
+      playerFrame.src = url;
+      playerBox.classList.remove("hidden");
+    };
+    closePlayer.onclick = () => { playerFrame.src = ""; playerBox.classList.add("hidden"); };
+    window.delMatch = (id) => { save(M_KEY, load(M_KEY, defaultMatches).filter(x => x.id !== id)); renderMatches(); };
+
+    matchForm.onsubmit = (e) => {
+      e.preventDefault();
+      const list = load(M_KEY, defaultMatches);
+      list.unshift({
+        id: Date.now(),
+        home: mHome.value.trim(),
+        away: mAway.value.trim(),
+        score: mScore.value.trim() || "vs",
+        time: mTime.value.trim(),
+        league: mLeague.value.trim(),
+        status: mStatus.value,
+        embed: safeUrl(mEmbed.value)
+      });
+      save(M_KEY, list);
+      e.target.reset();
+      document.querySelector('[data-tab="matches"]').click();
+      renderMatches();
+    };
+
+    function renderNews() {
+      const q = searchNews.value.trim().toLowerCase();
+      const cat = filterCat.value;
+      const list = load(N_KEY, defaultNews).filter(n =>
+        (cat === "all" || n.cat === cat) &&
+        (!q || `${n.title} ${n.body}`.toLowerCase().includes(q))
+      );
+      newsGrid.innerHTML = list.map(n => `
+        <article class="card">
+          ${n.img ? `<img class="news-img" src="${n.img}" alt="" loading="lazy" />` : ""}
+          <span class="pill" style="width:fit-content">${n.cat}</span>
+          <strong>${n.title}</strong>
+          <p class="muted" style="margin:0;line-height:1.5">${n.body.slice(0, 110)}${n.body.length > 110 ? "..." : ""}</p>
+          <div class="row">
+            <button class="primary" onclick="openNews(${n.id})">قراءة الخبر</button>
+            <button onclick="delNews(${n.id})">حذف</button>
+          </div>
+        </article>
+      `).join("") || `<p class="muted">لا توجد أخبار مطابقة.</p>`;
+    }
+
+    window.openNews = (id) => {
+      const n = load(N_KEY, defaultNews).find(x => x.id === id);
+      if (!n) return;
+      modalCat.textContent = n.cat;
+      modalTitle.textContent = n.title;
+      modalBody.textContent = n.body;
+      if (n.img) { modalImg.src = n.img; modalImg.classList.remove("hidden"); }
+      else { modalImg.src = ""; modalImg.classList.add("hidden"); }
+      newsModal.classList.remove("hidden");
+    };
+    window.closeNews = () => { newsModal.classList.add("hidden"); modalImg.src = ""; };
+    window.delNews = (id) => { save(N_KEY, load(N_KEY, defaultNews).filter(x => x.id !== id)); renderNews(); };
+
+    newsForm.onsubmit = (e) => {
+      e.preventDefault();
+      const list = load(N_KEY, defaultNews);
+      list.unshift({
+        id: Date.now(),
+        title: nTitle.value.trim(),
+        cat: nCat.value,
+        img: safeUrl(nImg.value),
+        body: nBody.value.trim()
+      });
+      save(N_KEY, list);
+      e.target.reset();
+      document.querySelector('[data-tab="news"]').click();
+      renderNews();
+    };
+
+    function sortTeams(teams) {
+      return [...teams].sort((a, b) => {
+        const gdA = a.gd ?? ((a.gf || 0) - (a.ga || 0));
+        const gdB = b.gd ?? ((b.gf || 0) - (b.ga || 0));
+        return ((b.pts || 0) - (a.pts || 0)) || (gdB - gdA) || ((b.gf || 0) - (a.gf || 0));
+      });
+    }
+
+    function renderLeagues() {
+      const data = load(L_KEY, defaultLeagues);
+      leagueTabs.innerHTML = Object.entries(defaultLeagues).map(([k, v]) =>
+        `<button class="${k === activeLeague ? "active" : ""}" onclick="pickLeague('${k}')">${data[k]?.name || v.name}</button>`
+      ).join("");
+      const teams = sortTeams(data[activeLeague]?.teams || []);
+      leagueBody.innerHTML = teams.map((t, i) => {
+        const gf = t.gf ?? 0;
+        const ga = t.ga ?? 0;
+        const gd = t.gd ?? (gf - ga);
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${t.name}</td>
+            <td>${t.played ?? 0}</td>
+            <td><strong>${t.pts ?? 0}</strong></td>
+            <td>${gf}</td>
+            <td>${ga}</td>
+            <td>${gd > 0 ? "+" + gd : gd}</td>
+            <td><button onclick="fillTeam('${encodeURIComponent(t.name)}')">تعديل</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.pickLeague = (k) => { activeLeague = k; renderLeagues(); };
+    window.fillTeam = (enc) => {
+      const name = decodeURIComponent(enc);
+      const t = (load(L_KEY, defaultLeagues)[activeLeague]?.teams || []).find(x => x.name === name);
+      if (!t) return;
+      tName.value = t.name;
+      tPlayed.value = t.played ?? 0;
+      tPts.value = t.pts ?? 0;
+      tGf.value = t.gf ?? 0;
+      tGa.value = t.ga ?? 0;
+    };
+
+    teamForm.onsubmit = (e) => {
+      e.preventDefault();
+      const data = load(L_KEY, defaultLeagues);
+      const gf = +tGf.value || 0;
+      const ga = +tGa.value || 0;
+      const row = { name: tName.value.trim(), played: +tPlayed.value || 0, pts: +tPts.value || 0, gf, ga, gd: gf - ga };
+      if (!data[activeLeague]) data[activeLeague] = cloneData(defaultLeagues[activeLeague]);
+      const arr = data[activeLeague].teams;
+      const idx = arr.findIndex(x => x.name === row.name);
+      if (idx >= 0) arr[idx] = row; else arr.push(row);
+      save(L_KEY, data);
+      e.target.reset();
+      renderLeagues();
+    };
+
+    resetLeagues.onclick = () => {
+      const data = load(L_KEY, defaultLeagues);
+      data[activeLeague] = cloneData(defaultLeagues[activeLeague]);
+      save(L_KEY, data);
+      renderLeagues();
+    };
+
+    async function syncStandingsJson() {
+      try {
+        const res = await fetch("./standings.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const remote = await res.json();
+        const keys = Object.keys(defaultLeagues);
+        const hasTeams = keys.some(k => Array.isArray(remote?.[k]?.teams) && remote[k].teams.length > 0);
+        if (!hasTeams) return;
+        const current = load(L_KEY, defaultLeagues);
+        keys.forEach(k => { if (remote[k]?.teams?.length) current[k] = remote[k]; });
+        save(L_KEY, current);
+        if (remote.updatedAt) syncMeta.textContent = "آخر تحديث: " + new Date(remote.updatedAt).toLocaleString("ar");
+        renderLeagues();
+      } catch {}
+    }
+
+    syncNow.onclick = syncStandingsJson;
+    searchMatch.oninput = renderMatches;
+    filterStatus.onchange = renderMatches;
+    searchNews.oninput = renderNews;
+    filterCat.onchange = renderNews;
+
+    initTabs();
+    renderMatches();
+    renderNews();
+    renderLeagues();
+    syncStandingsJson();
+  </script>
+</body>
+</html>
