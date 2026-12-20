@@ -3,26 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عالم الكرة — مباريات اليوم والترتيب</title>
+  <title>عالم الكرة — المباريات، الأخبار والترتيب</title>
+  <!-- ضع كود AdSense الرئيسي هنا بعد قبول الموقع:
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+  -->
   <style>
-    :root { --bg:#0b1120; --card:#131c31; --line:#273553; --txt:#f8fafc; --muted:#94a3b8; --acc:#16a34a; }
+    :root { --bg:#0b1120; --card:#131c31; --line:#273553; --txt:#f8fafc; --muted:#94a3b8; --acc:#16a34a; --live:#ef4444; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); }
     header { position:sticky; top:0; z-index:10; background:#0f172a; border-bottom:1px solid var(--line); padding:12px 16px; }
-    .wrap { max-width:980px; margin:0 auto; }
-    .nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+    .wrap { max-width:1060px; margin:0 auto; }
+    .nav { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
     .btns { display:flex; gap:8px; flex-wrap:wrap; }
-    button, input, select { font-family:inherit; border-radius:8px; border:1px solid var(--line); padding:9px 12px; color:var(--txt); background:var(--card); }
-    button.active, button.primary { background:var(--acc); border-color:var(--acc); font-weight:700; cursor:pointer; }
+    button, input, select, textarea { font-family:inherit; border-radius:8px; border:1px solid var(--line); padding:9px 12px; color:var(--txt); background:var(--card); }
     button { cursor:pointer; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px; margin-top:16px; }
+    button.active, button.primary { background:var(--acc); border-color:var(--acc); font-weight:700; }
+    .ad-box { margin:14px 0; padding:12px; border:1px dashed var(--line); border-radius:12px; background:rgba(19,28,49,.65); text-align:center; min-height:90px; display:flex; align-items:center; justify-content:center; }
+    .ad-label { color:var(--muted); font-size:.82rem; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; margin-top:12px; }
     .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
     .muted { color:var(--muted); font-size:.9rem; }
     .hidden { display:none; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; font-size:.8rem; font-weight:700; background:#1e293b; }
+    .pill.live { background:rgba(239,68,68,.2); color:#fca5a5; }
+    .match-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .score { font-weight:800; font-size:1.05rem; padding:3px 9px; border-radius:8px; background:#0b1120; border:1px solid var(--line); }
+    .news-img { width:100%; height:160px; object-fit:cover; border-radius:8px; background:#0b1120; }
+    .player { width:100%; min-height:300px; border:1px solid var(--line); border-radius:12px; background:#000; margin-top:10px; }
     table { width:100%; border-collapse:collapse; margin-top:12px; background:var(--card); border-radius:10px; overflow:hidden; }
     th, td { padding:10px; border-bottom:1px solid var(--line); text-align:right; }
-    .player { width:100%; min-height:300px; border:1px solid var(--line); border-radius:12px; background:#000; margin-top:12px; }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; padding:16px; z-index:30; }
+    .modal { max-width:660px; width:100%; max-height:86vh; overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
   </style>
 </head>
 <body>
@@ -31,191 +43,59 @@
       <strong>⚽ عالم الكرة</strong>
       <div class="btns">
         <button class="active" data-tab="matches">المباريات</button>
-        <button data-tab="leagues">الدوريات الخمسة</button>
-        <button data-tab="admin">إضافة مباراة</button>
+        <button data-tab="news">الأخبار</button>
+        <button data-tab="leagues">الدوريات الكبرى</button>
+        <button data-tab="admin">إضافة محتوى</button>
       </div>
     </div>
   </header>
 
-  <main class="wrap" style="padding:16px">
+  <main class="wrap" style="padding:14px 16px 28px">
+    <!-- مساحة إعلانية علوية (AdSense) -->
+    <div class="ad-box" aria-label="إعلان علوي">
+      <span class="ad-label">مساحة إعلانية علوية (تُفعّل تلقائياً بعد ربط Google AdSense)</span>
+      <!--
+      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="1111111111" data-ad-format="auto" data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+      -->
+    </div>
+
     <section id="tab-matches">
       <div class="row">
         <input id="searchMatch" placeholder="ابحث عن فريق أو بطولة..." style="flex:1;min-width:200px" />
         <select id="filterStatus">
-          <option value="all">الكل</option>
+          <option value="all">كل المباريات</option>
           <option value="live">مباشر</option>
-          <option value="soon">قريباً</option>
+          <option value="soon">لم تبدأ</option>
           <option value="done">انتهت</option>
         </select>
       </div>
       <div id="matchesGrid" class="grid"></div>
       <div id="playerBox" class="hidden" style="margin-top:18px">
         <div class="row" style="justify-content:space-between">
-          <strong id="playerTitle">مشغل المباراة</strong>
+          <strong id="playerTitle">متابعة المباراة</strong>
           <button id="closePlayer">إغلاق</button>
         </div>
         <iframe id="playerFrame" class="player" allowfullscreen referrerpolicy="no-referrer"></iframe>
       </div>
     </section>
 
+    <section id="tab-news" class="hidden">
+      <div class="row">
+        <input id="searchNews" placeholder="ابحث في الأخبار..." style="flex:1;min-width:200px" />
+        <select id="filterCat">
+          <option value="all">كل الأقسام</option>
+          <option value="بطولات">بطولات</option>
+          <option value="انتقالات">انتقالات</option>
+          <option value="تقارير">تقارير</option>
+        </select>
+      </div>
+      <div id="newsGrid" class="grid"></div>
+    </section>
+
     <section id="tab-leagues" class="hidden">
       <div id="leagueTabs" class="row"></div>
-      <table>
-        <thead>
-          <tr><th>#</th><th>الفريق</th><th>لعب</th><th>نقاط</th><th>تعديل</th></tr>
-        </thead>
-        <tbody id="leagueBody"></tbody>
-      </table>
-      <form id="teamForm" class="row" style="margin-top:12px">
-        <input id="tName" placeholder="اسم الفريق" required />
-        <input id="tPlayed" type="number" min="0" placeholder="لعب" style="width:90px" required />
-        <input id="tPts" type="number" min="0" placeholder="نقاط" style="width:90px" required />
-        <button class="primary" type="submit">حفظ الفريق</button>
-        <button type="button" id="resetLeagues">Reset</button>
-      </form>
-    </section>
-
-    <section id="tab-admin" class="hidden">
-      <form id="matchForm" class="card">
-        <div class="row">
-          <input id="mHome" placeholder="الفريق الأول" required style="flex:1" />
-          <input id="mAway" placeholder="الفريق الثاني" required style="flex:1" />
-        </div>
-        <div class="row">
-          <input id="mLeague" placeholder="البطولة (مثال: الدوري الإنجليزي)" required style="flex:1" />
-          <input id="mTime" placeholder="التوقيت (مثال: 20:00)" required style="width:140px" />
-          <select id="mStatus">
-            <option value="live">مباشر</option>
-            <option value="soon">قريباً</option>
-            <option value="done">انتهت</option>
-          </select>
-        </div>
-        <input id="mEmbed" placeholder="رابط تضمين آمن (اختياري https://...)" />
-        <button class="primary" type="submit">إضافة المباراة</button>
-      </form>
-    </section>
-  </main>
-
-  <script>
-    const M_KEY = "kora_simple_matches_v1";
-    const L_KEY = "kora_simple_leagues_v1";
-
-    const defaultMatches = [
-      { id:1, home:"ريال مدريد", away:"برشلونة", league:"الدوري الإسباني", time:"20:00", status:"soon", embed:"" },
-      { id:2, home:"أرسنال", away:"ليفربول", league:"الدوري الإنجليزي", time:"17:30", status:"live", embed:"" }
-    ];
-
-    const defaultLeagues = {
-      epl: { name:"الإنجليزي", teams:[{name:"ليفربول",played:16,pts:39},{name:"أرسنال",played:16,pts:33}] },
-      laliga: { name:"الإسباني", teams:[{name:"برشلونة",played:17,pts:38},{name:"ريال مدريد",played:16,pts:36}] },
-      seriea: { name:"الإيطالي", teams:[{name:"أتالانتا",played:16,pts:37},{name:"نابولي",played:16,pts:35}] },
-      bundesliga: { name:"الألماني", teams:[{name:"بايرن ميونخ",played:15,pts:36},{name:"ليفركوزن",played:15,pts:32}] },
-      ligue1: { name:"الفرنسي", teams:[{name:"باريس سان جيرمان",played:15,pts:37},{name:"مارسيليا",played:15,pts:30}] }
-    };
-
-    let activeLeague = "epl";
-    const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || structuredClone(d); } catch { return structuredClone(d); } };
-    const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-
-    document.querySelectorAll("[data-tab]").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
-        ["matches","leagues","admin"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== btn.dataset.tab));
-      };
-    });
-
-    function renderMatches() {
-      const q = searchMatch.value.trim().toLowerCase();
-      const st = filterStatus.value;
-      const list = load(M_KEY, defaultMatches).filter(m =>
-        (st === "all" || m.status === st) &&
-        (!q || `${m.home} ${m.away} ${m.league}`.toLowerCase().includes(q))
-      );
-      const badge = { live:"🟢 مباشر", soon:"🕒 قريباً", done:"✅ انتهت" };
-      matchesGrid.innerHTML = list.map(m => `
-        <article class="card">
-          <div class="muted">${m.league} • ${badge[m.status] || m.status}</div>
-          <strong>${m.home} × ${m.away}</strong>
-          <div class="muted">الساعة: ${m.time}</div>
-          <div class="row">
-            ${m.embed ? `<button class="primary" onclick="openMatch(${m.id})">فتح المشغل</button>` : `<span class="muted">بدون رابط مضمّن</span>`}
-            <button onclick="delMatch(${m.id})">حذف</button>
-          </div>
-        </article>
-      `).join("") || `<p class="muted">لا توجد مباريات مطابقة.</p>`;
-    }
-
-    window.openMatch = (id) => {
-      const m = load(M_KEY, defaultMatches).find(x => x.id === id);
-      if (!m || !/^https:\/\//i.test(m.embed)) return;
-      playerTitle.textContent = `${m.home} × ${m.away}`;
-      playerFrame.src = m.embed;
-      playerBox.classList.remove("hidden");
-    };
-    closePlayer.onclick = () => { playerFrame.src = ""; playerBox.classList.add("hidden"); };
-    window.delMatch = (id) => { save(M_KEY, load(M_KEY, defaultMatches).filter(x => x.id !== id)); renderMatches(); };
-
-    matchForm.onsubmit = (e) => {
-      e.preventDefault();
-      const list = load(M_KEY, defaultMatches);
-      const raw = mEmbed.value.trim();
-      list.unshift({
-        id: Date.now(),
-        home: mHome.value.trim(),
-        away: mAway.value.trim(),
-        league: mLeague.value.trim(),
-        time: mTime.value.trim(),
-        status: mStatus.value,
-        embed: /^https:\/\//i.test(raw) ? raw : ""
-      });
-      save(M_KEY, list);
-      e.target.reset();
-      document.querySelector('[data-tab="matches"]').click();
-      renderMatches();
-    };
-
-    function renderLeagues() {
-      const data = load(L_KEY, defaultLeagues);
-      leagueTabs.innerHTML = Object.entries(data).map(([k, v]) =>
-        `<button class="${k === activeLeague ? "active" : ""}" onclick="pickLeague('${k}')">${v.name}</button>`
-      ).join("");
-      const teams = [...(data[activeLeague]?.teams || [])].sort((a,b) => b.pts - a.pts);
-      leagueBody.innerHTML = teams.map((t, i) => `
-        <tr>
-          <td>${i + 1}</td><td>${t.name}</td><td>${t.played}</td><td><strong>${t.pts}</strong></td>
-          <td><button onclick="fillTeam('${encodeURIComponent(t.name)}')">تعديل</button></td>
-        </tr>
-      `).join("");
-    }
-    window.pickLeague = (k) => { activeLeague = k; renderLeagues(); };
-    window.fillTeam = (enc) => {
-      const name = decodeURIComponent(enc);
-      const t = (load(L_KEY, defaultLeagues)[activeLeague]?.teams || []).find(x => x.name === name);
-      if (!t) return;
-      tName.value = t.name; tPlayed.value = t.played; tPts.value = t.pts;
-    };
-    teamForm.onsubmit = (e) => {
-      e.preventDefault();
-      const data = load(L_KEY, defaultLeagues);
-      const row = { name: tName.value.trim(), played: +tPlayed.value || 0, pts: +tPts.value || 0 };
-      const arr = data[activeLeague].teams;
-      const idx = arr.findIndex(x => x.name === row.name);
-      if (idx >= 0) arr[idx] = row; else arr.push(row);
-      save(L_KEY, data);
-      e.target.reset();
-      renderLeagues();
-    };
-    resetLeagues.onclick = () => {
-      const data = load(L_KEY, defaultLeagues);
-      data[activeLeague] = structuredClone(defaultLeagues[activeLeague]);
-      save(L_KEY, data);
-      renderLeagues();
-    };
-
-    searchMatch.oninput = renderMatches;
-    filterStatus.onchange = renderMatches;
-    renderMatches();
-    renderLeagues();
-  </script>
-</body>
-</html>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>#</th><th>الف
