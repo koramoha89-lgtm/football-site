@@ -1,0 +1,16 @@
+{
+  "name": "football-site",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-05-01",
+  "vars": {
+    "OWNER_EMAIL": "OWNER_EMAIL_HERE",
+    "CF_ACCESS_TEAM_DOMAIN": "TEAM_DOMAIN_HERE",
+    "CF_ACCESS_AUD": ""
+  },
+  "kv_namespaces": [
+    {
+      "binding": "KORA_KV",
+      "id": "KV_NAMESPACE_ID_HERE"
+    }
+  ]
+}
