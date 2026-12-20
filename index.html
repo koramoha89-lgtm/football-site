@@ -6,7 +6,8 @@ const JSON_HEADERS = {
 
 const HTML_HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
-  "X-Content-Type-Options": "nosniff"
+  "X-Content-Type-Options": "nosniff",
+  "Cache-Control": "no-store"
 };
 
 let jwksCache = { keys: null, exp: 0 };
@@ -99,7 +100,7 @@ const PUBLIC_HTML = `<!doctype html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>عالم الكرة — مباريات اليوم، الأخبار والترتيب</title>
+  <title>عالم الكرة</title>
   <style>
     :root{--bg:#0b1120;--card:#131c31;--line:#273553;--txt:#f8fafc;--muted:#94a3b8;--acc:#16a34a;--live:#ef4444}
     *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt)}
@@ -124,11 +125,11 @@ const PUBLIC_HTML = `<!doctype html>
   </style>
 </head>
 <body>
-  <header><div class="wrap nav"><strong>⚽ عالم الكرة</strong><div class="btns"><button type="button" class="active" data-tab="matches">المباريات</button><button type="button" data-tab="news">الأخبار</button><button type="button" data-tab="leagues">الدوريات الكبرى</button></div></div></header>
+  <header><div class="wrap nav"><strong>عالم الكرة</strong><div class="btns"><button type="button" class="active" data-tab="matches">المباريات</button><button type="button" data-tab="news">الأخبار</button><button type="button" data-tab="leagues">الدوريات الكبرى</button></div></div></header>
   <main class="wrap" style="padding:14px 16px 28px">
     <div class="ad-box">مساحة إعلانية علوية (Google AdSense)</div>
     <section id="tab-matches">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px"><span id="matchesMeta" class="muted">مباريات اليوم (UTC) — مزامنة كل 15 دقيقة</span><button type="button" id="syncMatchesNow">تحديث المباريات</button></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:8px"><span id="matchesMeta" class="muted">مباريات اليوم (UTC)</span><button type="button" id="syncMatchesNow">تحديث المباريات</button></div>
       <div class="row"><input id="searchMatch" placeholder="ابحث عن فريق أو بطولة..." style="flex:1;min-width:200px" /><select id="filterStatus"><option value="all">كل المباريات</option><option value="live">مباشر</option><option value="soon">لم تبدأ</option><option value="done">انتهت</option></select></div>
       <div id="matchesGrid" class="grid"></div>
       <div id="playerBox" class="hidden" style="margin-top:18px"><div class="row" style="justify-content:space-between"><strong id="playerTitle">متابعة المباراة</strong><button type="button" id="closePlayer">إغلاق</button></div><iframe id="playerFrame" class="player" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
@@ -149,12 +150,10 @@ const PUBLIC_HTML = `<!doctype html>
     const safeUrl = (u) => /^https:\/\//i.test((u || "").trim()) ? u.trim() : "";
     const defaultMatches = [
       { id:101, home:"نادي سندرلاند", away:"كريستال بالاس", score:"1 - 2", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" },
-      { id:102, home:"برايتون", away:"إيبسويتش تاون", score:"2 - 0", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" },
-      { id:103, home:"نوتينغهام فورست", away:"نادي إيفرتون", score:"1 - 0", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" },
-      { id:104, home:"نادي أرسنال", away:"مانشستر يونايتد", score:"vs", time:"16:30 UTC", league:"الدوري الإنجليزي الممتاز", status:"soon", embed:"" }
+      { id:102, home:"برايتون", away:"إيبسويتش تاون", score:"2 - 0", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" }
     ];
     const defaultNews = [
-      { id:1, cat:"بطولات", title:"قمة أرسنال ومانشستر يونايتد تتصدر مباريات الأحد", img:"", body:"تتجه الأنظار إلى ملعب الإمارات في الجولة 16 من الدوري الإنجليزي الممتاز." }
+      { id:1, cat:"بطولات", title:"قمة أرسنال ومانشستر يونايتد", img:"", body:"تتجه الأنظار إلى الجولة القادمة في الدوري الإنجليزي الممتاز." }
     ];
     const defaultLeagues = {
       epl:{name:"الإنجليزي",teams:[{name:"نادي أرسنال",played:15,pts:34,gf:25,ga:12,gd:13},{name:"مانشستر سيتي",played:16,pts:31,gf:32,ga:21,gd:11}]},
@@ -163,7 +162,10 @@ const PUBLIC_HTML = `<!doctype html>
       bundesliga:{name:"الألماني",teams:[{name:"باير 04 ليفركوزن",played:14,pts:31,gf:36,ga:20,gd:16},{name:"نادي فرايبورغ",played:13,pts:27,gf:28,ga:14,gd:14}]},
       ligue1:{name:"الفرنسي",teams:[{name:"باريس سان جيرمان",played:14,pts:35,gf:31,ga:12,gd:19},{name:"أولمبيك مرسيليا",played:14,pts:26,gf:29,ga:18,gd:11}]}
     };
-    let stateMatches = structuredClone(defaultMatches), stateNews = structuredClone(defaultNews), stateLeagues = structuredClone(defaultLeagues), activeLeague = "epl";
+    let stateMatches = JSON.parse(JSON.stringify(defaultMatches));
+    let stateNews = JSON.parse(JSON.stringify(defaultNews));
+    let stateLeagues = JSON.parse(JSON.stringify(defaultLeagues));
+    let activeLeague = "epl";
     document.querySelectorAll("[data-tab]").forEach((btn) => btn.addEventListener("click", () => {
       const t = btn.dataset.tab;
       document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b === btn));
@@ -171,22 +173,22 @@ const PUBLIC_HTML = `<!doctype html>
     }));
     function renderMatches(){
       const q = searchMatch.value.trim().toLowerCase(), st = filterStatus.value, label = {live:"مباشر",soon:"لم تبدأ",done:"انتهت"};
-      const list = stateMatches.filter((m) => (st==="all"||m.status===st) && (!q||\`\${m.home} \${m.away} \${m.league}\`.toLowerCase().includes(q)));
-      matchesGrid.innerHTML = list.map((m) => \`<article class="card"><div class="match-head"><span class="muted">\${m.league}</span><span class="pill \${m.status==="live"?"live":""}">\${label[m.status]||m.status}</span></div><div class="match-head"><strong>\${m.home}</strong><span class="score">\${m.score||"vs"}</span><strong>\${m.away}</strong></div><div class="muted">التوقيت: \${m.time}</div><div class="row">\${safeUrl(m.embed)?\`<button type="button" class="primary" onclick="openMatch(\${m.id})">فتح المتابعة</button>\`:\`<span class="muted">متابعة نصية</span>\`}</div></article>\`).join("") || \`<p class="muted">لا توجد مباريات.</p>\`;
+      const list = stateMatches.filter((m) => (st==="all"||m.status===st) && (!q||`${m.home} ${m.away} ${m.league}`.toLowerCase().includes(q)));
+      matchesGrid.innerHTML = list.map((m) => `<article class="card"><div class="match-head"><span class="muted">${m.league}</span><span class="pill ${m.status==="live"?"live":""}">${label[m.status]||m.status}</span></div><div class="match-head"><strong>${m.home}</strong><span class="score">${m.score||"vs"}</span><strong>${m.away}</strong></div><div class="muted">التوقيت: ${m.time}</div><div class="row">${safeUrl(m.embed)?`<button type="button" class="primary" onclick="openMatch(${m.id})">فتح المتابعة</button>`:`<span class="muted">متابعة نصية</span>`}</div></article>`).join("") || `<p class="muted">لا توجد مباريات.</p>`;
     }
-    window.openMatch = (id) => { const m = stateMatches.find((x)=>x.id===id), u = safeUrl(m?.embed); if(!u)return; playerTitle.textContent=\`\${m.home} × \${m.away}\`; playerFrame.src=u; playerBox.classList.remove("hidden"); };
+    window.openMatch = (id) => { const m = stateMatches.find((x)=>x.id===id), u = safeUrl(m?.embed); if(!u)return; playerTitle.textContent=`${m.home} x ${m.away}`; playerFrame.src=u; playerBox.classList.remove("hidden"); };
     closePlayer.onclick = () => { playerFrame.src=""; playerBox.classList.add("hidden"); };
     function renderNews(){
       const q = searchNews.value.trim().toLowerCase(), cat = filterCat.value;
-      const list = stateNews.filter((n) => (cat==="all"||n.cat===cat) && (!q||\`\${n.title} \${n.body}\`.toLowerCase().includes(q)));
-      newsGrid.innerHTML = list.map((n) => \`<article class="card">\${safeUrl(n.img)?\`<img class="news-img" src="\${safeUrl(n.img)}" alt="" loading="lazy"/>\`:""}<span class="pill" style="width:fit-content">\${n.cat}</span><strong>\${n.title}</strong><p class="muted" style="margin:0">\${n.body.slice(0,110)}</p><button type="button" class="primary" onclick="openNews(\${n.id})">قراءة الخبر</button></article>\`).join("") || \`<p class="muted">لا توجد أخبار.</p>\`;
+      const list = stateNews.filter((n) => (cat==="all"||n.cat===cat) && (!q||`${n.title} ${n.body}`.toLowerCase().includes(q)));
+      newsGrid.innerHTML = list.map((n) => `<article class="card">${safeUrl(n.img)?`<img class="news-img" src="${safeUrl(n.img)}" alt="" loading="lazy"/>`:""}<span class="pill" style="width:fit-content">${n.cat}</span><strong>${n.title}</strong><p class="muted" style="margin:0">${n.body.slice(0,110)}</p><button type="button" class="primary" onclick="openNews(${n.id})">قراءة الخبر</button></article>`).join("") || `<p class="muted">لا توجد أخبار.</p>`;
     }
     window.openNews = (id) => { const n = stateNews.find((x)=>x.id===id); if(!n)return; modalCat.textContent=n.cat; modalTitle.textContent=n.title; modalBody.textContent=n.body; const u=safeUrl(n.img); modalImg.src=u; modalImg.classList.toggle("hidden",!u); newsModal.classList.remove("hidden"); };
     window.closeNews = () => { newsModal.classList.add("hidden"); modalImg.src=""; };
     function renderLeagues(){
-      leagueTabs.innerHTML = Object.keys(defaultLeagues).map((k)=>\`<button type="button" class="\${k===activeLeague?"active":""}" onclick="pickLeague('\${k}')">\${stateLeagues[k]?.name||defaultLeagues[k].name}</button>\`).join("");
+      leagueTabs.innerHTML = Object.keys(defaultLeagues).map((k)=>`<button type="button" class="${k===activeLeague?"active":""}" onclick="pickLeague('${k}')">${stateLeagues[k]?.name||defaultLeagues[k].name}</button>`).join("");
       const teams = [...(stateLeagues[activeLeague]?.teams||[])].sort((a,b)=>((b.pts||0)-(a.pts||0))||(((b.gd??((b.gf||0)-(b.ga||0)))-(a.gd??((a.gf||0)-(a.ga||0)))))||((b.gf||0)-(a.gf||0)));
-      leagueBody.innerHTML = teams.map((t,i)=>{ const gf=t.gf??0,ga=t.ga??0,gd=t.gd??(gf-ga); return \`<tr><td>\${i+1}</td><td>\${t.name}</td><td>\${t.played??0}</td><td><strong>\${t.pts??0}</strong></td><td>\${gf}</td><td>\${ga}</td><td>\${gd>0?"+"+gd:gd}</td></tr>\`; }).join("");
+      leagueBody.innerHTML = teams.map((t,i)=>{ const gf=t.gf??0,ga=t.ga??0,gd=t.gd??(gf-ga); return `<tr><td>${i+1}</td><td>${t.name}</td><td>${t.played??0}</td><td><strong>${t.pts??0}</strong></td><td>${gf}</td><td>${ga}</td><td>${gd>0?"+"+gd:gd}</td></tr>`; }).join("");
     }
     window.pickLeague = (k) => { activeLeague=k; renderLeagues(); };
     async function syncAll(){
@@ -204,7 +206,7 @@ const ADMIN_HTML = `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة الإدارة — عالم الكرة</title>
+  <title>لوحة الإدارة</title>
   <style>
     body{margin:0;font-family:system-ui,sans-serif;background:#0b1120;color:#f8fafc;padding:20px}
     .wrap{max-width:920px;margin:0 auto;display:grid;gap:14px}
@@ -225,22 +227,54 @@ const ADMIN_HTML = `<!doctype html>
     <div id="msg" class="card hidden"></div>
   </div>
   <script>
-    let matches=[], news=[];
-    const notify=(t)=>{msg.classList.remove("hidden");msg.textContent=t;};
-    function renderMatches(){matchesList.innerHTML=matches.map((m,i)=>\`<div class="item"><div><strong>\${m.home} × \${m.away}</strong> <span style="color:#94a3b8">(\${m.time} — \${m.embed||"بدون رابط"})</span></div><div class="row"><button type="button" onclick="editLink(\${i})">تعديل الرابط</button><button type="button" class="danger" onclick="delMatch(\${i})">حذف</button></div></div>\`).join("")||"لا توجد مباريات.";}
-    async function saveMatches(){const r=await fetch("/api/admin/matches",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(matches)});notify(r.ok?"تم الحفظ للزوار.":"فشل الحفظ.");renderMatches();}
-    window.editLink=async(i)=>{const v=prompt("رابط البث (https://...):",matches[i].embed||"");if(v===null)return;matches[i].embed=/^https:\/\//i.test(v.trim())?v.trim():"";await saveMatches();};
-    window.delMatch=async(i)=>{matches.splice(i,1);await saveMatches();};
-    matchForm.onsubmit=async(e)=>{e.preventDefault();matches.unshift({id:Date.now(),home:home.value.trim(),away:away.value.trim(),league:league.value.trim(),time:time.value.trim(),status:status.value,score:score.value.trim()||"vs",embed:/^https:\/\//i.test(embed.value.trim())?embed.value.trim():""});e.target.reset();await saveMatches();};
-    newsForm.onsubmit=async(e)=>{e.preventDefault();news.unshift({id:Date.now(),title:nTitle.value.trim(),cat:nCat.value,img:/^https:\/\//i.test(nImg.value.trim())?nImg.value.trim():"",body:nBody.value.trim()});const r=await fetch("/api/admin/news",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(news)});notify(r.ok?"تم نشر الخبر.":"فشل النشر.");if(r.ok)e.target.reset();};
-    saveAdmins.onclick=async()=>{const admins=adminsInput.value.split(",").map((s)=>s.trim().toLowerCase()).filter(Boolean);const r=await fetch("/api/admin/admins",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({admins})});notify(r.ok?"تم تحديث المشرفين.":"فشل التحديث.");};
-    (async()=>{
-      const meRes=await fetch("/api/admin/me");if(!meRes.ok){who.textContent="غير مصرح بالدخول.";return;}
-      const me=await meRes.json();who.textContent=\`الحساب: \${me.email} | الدور: \${me.role}\`;
-      matchForm.classList.remove("hidden");matchesBox.classList.remove("hidden");newsForm.classList.remove("hidden");
-      matches=await(await fetch("/api/matches")).json().catch(()=>[]);news=await(await fetch("/api/news")).json().catch(()=>[]);
+    let matches = [], news = [];
+    const notify = (t) => { msg.classList.remove("hidden"); msg.textContent = t; };
+    function renderMatches() {
+      matchesList.innerHTML = matches.map((m, i) => `<div class="item"><div><strong>${m.home} x ${m.away}</strong> <span style="color:#94a3b8">(${m.time} - ${m.embed || "بدون رابط"})</span></div><div class="row"><button type="button" onclick="editLink(${i})">تعديل الرابط</button><button type="button" class="danger" onclick="delMatch(${i})">حذف</button></div></div>`).join("") || "لا توجد مباريات.";
+    }
+    async function saveMatches() {
+      const r = await fetch("/api/admin/matches", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(matches) });
+      notify(r.ok ? "تم الحفظ للزوار." : "فشل الحفظ.");
       renderMatches();
-      if(me.role==="owner"){ownerBox.classList.remove("hidden");adminsInput.value=(await(await fetch("/api/admin/admins")).json().catch(()=>[])).join(", ");}
+    }
+    window.editLink = async (i) => {
+      const v = prompt("رابط البث (https://...):", matches[i].embed || "");
+      if (v === null) return;
+      matches[i].embed = /^https:\/\//i.test(v.trim()) ? v.trim() : "";
+      await saveMatches();
+    };
+    window.delMatch = async (i) => { matches.splice(i, 1); await saveMatches(); };
+    matchForm.onsubmit = async (e) => {
+      e.preventDefault();
+      matches.unshift({ id: Date.now(), home: home.value.trim(), away: away.value.trim(), league: league.value.trim(), time: time.value.trim(), status: status.value, score: score.value.trim() || "vs", embed: /^https:\/\//i.test(embed.value.trim()) ? embed.value.trim() : "" });
+      e.target.reset();
+      await saveMatches();
+    };
+    newsForm.onsubmit = async (e) => {
+      e.preventDefault();
+      news.unshift({ id: Date.now(), title: nTitle.value.trim(), cat: nCat.value, img: /^https:\/\//i.test(nImg.value.trim()) ? nImg.value.trim() : "", body: nBody.value.trim() });
+      const r = await fetch("/api/admin/news", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(news) });
+      notify(r.ok ? "تم نشر الخبر." : "فشل النشر.");
+      if (r.ok) e.target.reset();
+    };
+    saveAdmins.onclick = async () => {
+      const admins = adminsInput.value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+      const r = await fetch("/api/admin/admins", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ admins }) });
+      notify(r.ok ? "تم تحديث المشرفين." : "فشل التحديث.");
+    };
+    (async () => {
+      const meRes = await fetch("/api/admin/me");
+      if (!meRes.ok) { who.textContent = "غير مصرح بالدخول."; return; }
+      const me = await meRes.json();
+      who.textContent = "الحساب: " + me.email + " | الدور: " + me.role;
+      matchForm.classList.remove("hidden"); matchesBox.classList.remove("hidden"); newsForm.classList.remove("hidden");
+      matches = await (await fetch("/api/matches")).json().catch(() => []);
+      news = await (await fetch("/api/news")).json().catch(() => []);
+      renderMatches();
+      if (me.role === "owner") {
+        ownerBox.classList.remove("hidden");
+        adminsInput.value = (await (await fetch("/api/admin/admins")).json().catch(() => [])).join(", ");
+      }
     })();
   </script>
 </body>
