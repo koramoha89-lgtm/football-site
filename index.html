@@ -15,7 +15,7 @@
     .wrap { max-width:1080px; margin:0 auto; }
     .nav { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
     .btns { display:flex; gap:8px; flex-wrap:wrap; }
-    button, input, select, textarea { font-family:inherit; border-radius:8px; border:1px solid var(--line); padding:9px 12px; color:var(--txt); background:var(--card); }
+    button, input, select { font-family:inherit; border-radius:8px; border:1px solid var(--line); padding:9px 12px; color:var(--txt); background:var(--card); }
     button { cursor:pointer; }
     button.active, button.primary { background:var(--acc); border-color:var(--acc); font-weight:700; }
     .ad-box { margin:14px 0; padding:12px; border:1px dashed var(--line); border-radius:12px; background:rgba(19,28,49,.65); text-align:center; min-height:90px; display:flex; align-items:center; justify-content:center; }
@@ -30,7 +30,7 @@
     .match-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .score { font-weight:800; font-size:1.05rem; padding:3px 9px; border-radius:8px; background:#0b1120; border:1px solid var(--line); }
     .news-img { width:100%; height:160px; object-fit:cover; border-radius:8px; background:#0b1120; }
-    .player { width:100%; min-height:300px; border:1px solid var(--line); border-radius:12px; background:#000; margin-top:10px; }
+    .player { width:100%; min-height:320px; border:1px solid var(--line); border-radius:12px; background:#000; margin-top:10px; }
     table { width:100%; border-collapse:collapse; margin-top:12px; background:var(--card); border-radius:10px; overflow:hidden; }
     th, td { padding:10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
     .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; padding:16px; z-index:30; }
@@ -46,7 +46,6 @@
         <button type="button" class="active" data-tab="matches">المباريات</button>
         <button type="button" data-tab="news">الأخبار</button>
         <button type="button" data-tab="leagues">الدوريات الكبرى</button>
-        <button type="button" data-tab="admin">إدارة خاصة</button>
       </div>
     </div>
   </header>
@@ -58,7 +57,7 @@
 
     <section id="tab-matches">
       <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <span id="matchesMeta" class="muted">مباريات اليوم (UTC) — مزامنة تلقائية مفعلة</span>
+        <span id="matchesMeta" class="muted">مباريات اليوم (UTC) — مزامنة تلقائية كل 15 دقيقة</span>
         <button type="button" id="syncMatchesNow">تحديث المباريات</button>
       </div>
       <div class="row">
@@ -101,85 +100,19 @@
       <div style="overflow-x:auto">
         <table>
           <thead>
-            <tr><th>#</th><th>الفريق</th><th>لعب</th><th>نقاط</th><th>له</th><th>عليه</th><th>الفارق</th><th class="admin-only hidden">تعديل</th></tr>
+            <tr><th>#</th><th>الفريق</th><th>لعب</th><th>نقاط</th><th>له</th><th>عليه</th><th>الفارق</th></tr>
           </thead>
           <tbody id="leagueBody"></tbody>
         </table>
       </div>
       <div class="row" style="margin-top:12px">
         <button type="button" id="syncNow">مزامنة الآن</button>
-        <button type="button" id="resetLeagues" class="admin-only hidden">Reset</button>
       </div>
-      <form id="teamForm" class="row admin-only hidden" style="margin-top:10px">
-        <input id="tName" placeholder="اسم الفريق" required />
-        <input id="tPlayed" type="number" min="0" placeholder="لعب" style="width:85px" required />
-        <input id="tPts" type="number" min="0" placeholder="نقاط" style="width:85px" required />
-        <input id="tGf" type="number" min="0" placeholder="له" style="width:80px" required />
-        <input id="tGa" type="number" min="0" placeholder="عليه" style="width:80px" required />
-        <button class="primary" type="submit">حفظ الفريق</button>
-      </form>
     </section>
 
     <div class="ad-box" aria-label="إعلان وسطي">
       <span class="ad-label">مساحة إعلانية وسطية (Google AdSense)</span>
     </div>
-
-    <section id="tab-admin" class="hidden">
-      <div id="adminLockBox" class="card" style="max-width:420px">
-        <strong>دخول المدير فقط</strong>
-        <span class="muted">أدخل رمز الإدارة لإظهار أدوات الإضافة والتعديل والحذف.</span>
-        <form id="unlockForm" class="row">
-          <input id="adminPassInput" type="password" placeholder="رمز الإدارة" required style="flex:1" />
-          <button class="primary" type="submit">فتح القفل</button>
-        </form>
-        <span id="unlockMsg" class="muted"></span>
-      </div>
-
-      <div id="adminPanel" class="hidden">
-        <div class="row" style="justify-content:space-between;margin-bottom:10px">
-          <span class="pill">وضع الإدارة مفعل</span>
-          <button type="button" id="lockAdminBtn">قفل لوحة الإدارة</button>
-        </div>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-          <form id="matchForm" class="card">
-            <strong>إضافة مباراة</strong>
-            <div class="row">
-              <input id="mHome" placeholder="الفريق الأول" required style="flex:1" />
-              <input id="mAway" placeholder="الفريق الثاني" required style="flex:1" />
-            </div>
-            <div class="row">
-              <input id="mScore" placeholder="النتيجة (مثال: 1 - 0 أو vs)" style="flex:1" />
-              <input id="mTime" placeholder="التوقيت (20:00)" required style="width:110px" />
-            </div>
-            <div class="row">
-              <input id="mLeague" placeholder="البطولة" required style="flex:1" />
-              <select id="mStatus">
-                <option value="soon">لم تبدأ</option>
-                <option value="live">مباشر</option>
-                <option value="done">انتهت</option>
-              </select>
-            </div>
-            <input id="mEmbed" placeholder="رابط تضمين مسموح (اختياري https://...)" />
-            <button class="primary" type="submit">نشر المباراة</button>
-          </form>
-
-          <form id="newsForm" class="card">
-            <strong>إضافة خبر رياضي</strong>
-            <input id="nTitle" placeholder="عنوان الخبر" required />
-            <div class="row">
-              <select id="nCat" style="flex:1">
-                <option value="بطولات">بطولات</option>
-                <option value="انتقالات">انتقالات</option>
-                <option value="تقارير">تقارير</option>
-              </select>
-              <input id="nImg" placeholder="رابط صورة (اختياري https://...)" style="flex:2" />
-            </div>
-            <textarea id="nBody" rows="4" placeholder="نص الخبر..." required></textarea>
-            <button class="primary" type="submit">نشر الخبر</button>
-          </form>
-        </div>
-      </div>
-    </section>
   </main>
 
   <div id="newsModal" class="modal-bg hidden" onclick="if(event.target===this)closeNews()">
@@ -198,19 +131,15 @@
   </div>
 
   <script>
-    const ADMIN_PASS = "kora2026";
-    const AUTH_KEY = "kora_admin_unlocked_v10";
-    const M_KEY = "kora_matches_v10";
-    const N_KEY = "kora_news_v10";
-    const L_KEY = "kora_leagues_v10";
+    const M_KEY = "kora_matches_v12";
+    const N_KEY = "kora_news_v12";
+    const L_KEY = "kora_leagues_v12";
     const cloneData = (d) => JSON.parse(JSON.stringify(d));
     const safeUrl = (u) => /^https:\/\//i.test((u || "").trim()) ? u.trim() : "";
 
     Object.keys(localStorage)
-      .filter((k) => /^kora_(matches|news|leagues)_v[1-9]$/.test(k))
+      .filter((k) => /^kora_(matches|news|leagues|admin_unlocked)_v([1-9]|1[01])$/.test(k))
       .forEach((k) => localStorage.removeItem(k));
-
-    let isAdmin = sessionStorage.getItem(AUTH_KEY) === "1";
 
     const defaultMatches = [
       { id:101, home:"نادي سندرلاند", away:"كريستال بالاس", score:"1 - 2", time:"14:00 UTC", league:"الدوري الإنجليزي الممتاز", status:"live", embed:"" },
@@ -236,36 +165,88 @@
     ];
 
     const defaultLeagues = {
-      epl: { name:"الإنجليزي", teams:[{name:"نادي أرسنال",played:15,pts:34,gf:25,ga:12,gd:13},{name:"مانشستر سيتي",played:16,pts:31,gf:32,ga:21,gd:11}] },
-      laliga: { name:"الإسباني", teams:[{name:"نادي برشلونة",played:18,pts:51,gf:71,ga:18,gd:53},{name:"ريال مدريد",played:17,pts:40,gf:44,ga:14,gd:30}] },
-      seriea: { name:"الإيطالي", teams:[{name:"نادي لاتسيو",played:16,pts:42,gf:40,ga:15,gd:25},{name:"إنتر ميلان",played:16,pts:37,gf:48,ga:25,gd:23}] },
-      bundesliga: { name:"الألماني", teams:[{name:"باير 04 ليفركوزن",played:14,pts:31,gf:36,ga:20,gd:16},{name:"نادي فرايبورغ",played:13,pts:27,gf:28,ga:14,gd:14}] },
-      ligue1: { name:"الفرنسي", teams:[{name:"باريس سان جيرمان",played:14,pts:35,gf:31,ga:12,gd:19},{name:"أولمبيك مرسيليا",played:14,pts:26,gf:29,ga:18,gd:11}] }
+      epl: {
+        name:"الإنجليزي",
+        teams:[
+          {name:"نادي أرسنال",played:15,pts:34,gf:25,ga:12,gd:13},{name:"مانشستر سيتي",played:16,pts:31,gf:32,ga:21,gd:11},
+          {name:"برايتون أند هوف ألبيون",played:15,pts:27,gf:28,ga:11,gd:17},{name:"نادي ليفربول",played:16,pts:29,gf:23,ga:16,gd:7},
+          {name:"ليدز يونايتد",played:16,pts:27,gf:22,ga:12,gd:10},{name:"نادي برينتفورد",played:16,pts:25,gf:29,ga:17,gd:12},
+          {name:"نيوكاسل يونايتد",played:16,pts:25,gf:25,ga:21,gd:4},{name:"هال سيتي",played:16,pts:24,gf:22,ga:16,gd:6},
+          {name:"نادي تشيلسي",played:15,pts:23,gf:30,ga:27,gd:3},{name:"نادي بورنموث لكرة القدم",played:16,pts:23,gf:22,ga:22,gd:0},
+          {name:"أستون فيلا",played:15,pts:22,gf:27,ga:23,gd:4},{name:"توتنهام هوتسبير",played:16,pts:20,gf:17,ga:17,gd:0},
+          {name:"نوتينغهام فورست",played:15,pts:15,gf:15,ga:20,gd:-5},{name:"نادي إيفرتون",played:15,pts:18,gf:17,ga:21,gd:-4},
+          {name:"كوفنتري سيتي",played:16,pts:16,gf:17,ga:34,gd:-17},{name:"كريستال بالاس",played:15,pts:11,gf:20,ga:36,gd:-16},
+          {name:"نادي فولهام",played:16,pts:13,gf:15,ga:23,gd:-8},{name:"نادي سندرلاند",played:15,pts:13,gf:12,ga:23,gd:-11},
+          {name:"إيبسويتش تاون",played:15,pts:12,gf:18,ga:31,gd:-13},{name:"مانشستر يونايتد",played:15,pts:11,gf:19,ga:32,gd:-13}
+        ]
+      },
+      laliga: {
+        name:"الإسباني",
+        teams:[
+          {name:"نادي برشلونة",played:18,pts:51,gf:71,ga:18,gd:53},{name:"ريال مدريد",played:17,pts:40,gf:44,ga:14,gd:30},
+          {name:"أتلتيكو مدريد",played:17,pts:35,gf:37,ga:22,gd:15},{name:"ريال بيتيس",played:16,pts:31,gf:28,ga:23,gd:5},
+          {name:"نادي إشبيلية",played:17,pts:29,gf:32,ga:23,gd:9},{name:"نادي فياريال",played:17,pts:27,gf:29,ga:21,gd:8},
+          {name:"ريال سوسيداد",played:18,pts:25,gf:28,ga:37,gd:-9},{name:"أثلتيك بلباو",played:16,pts:24,gf:26,ga:17,gd:9},
+          {name:"إسبانيول",played:17,pts:21,gf:19,ga:17,gd:2},{name:"ديبورتيفو ألافيس",played:16,pts:21,gf:25,ga:24,gd:1},
+          {name:"رايو فايكانو",played:17,pts:21,gf:21,ga:32,gd:-11},{name:"راسينغ سانتاندير",played:17,pts:21,gf:25,ga:40,gd:-15},
+          {name:"ديبورتيفو لاكورونيا",played:16,pts:19,gf:20,ga:24,gd:-4},{name:"أوساسونا",played:17,pts:19,gf:17,ga:32,gd:-15},
+          {name:"نادي فالنسيا",played:17,pts:17,gf:15,ga:25,gd:-10},{name:"سيلتا فيغو",played:16,pts:14,gf:14,ga:19,gd:-5},
+          {name:"نادي ليفانتي",played:16,pts:13,gf:22,ga:30,gd:-8},{name:"نادي خيتافي",played:16,pts:13,gf:8,ga:26,gd:-18},
+          {name:"نادي إلتشي",played:16,pts:12,gf:17,ga:26,gd:-9},{name:"نادي مالقة",played:17,pts:5,gf:15,ga:43,gd:-28}
+        ]
+      },
+      seriea: {
+        name:"الإيطالي",
+        teams:[
+          {name:"نادي لاتسيو",played:16,pts:42,gf:40,ga:15,gd:25},{name:"إنتر ميلان",played:16,pts:37,gf:48,ga:25,gd:23},
+          {name:"إيه سي ميلان",played:16,pts:35,gf:32,ga:16,gd:16},{name:"نادي روما",played:16,pts:33,gf:41,ga:17,gd:24},
+          {name:"كومو 1907",played:16,pts:33,gf:26,ga:14,gd:12},{name:"يوفنتوس",played:16,pts:27,gf:27,ga:17,gd:10},
+          {name:"فروزينوني كالتشيو",played:16,pts:27,gf:37,ga:32,gd:5},{name:"نادي بولونيا",played:16,pts:25,gf:22,ga:18,gd:4},
+          {name:"أتالانتا",played:15,pts:22,gf:28,ga:27,gd:1},{name:"نادي نابولي",played:15,pts:20,gf:20,ga:16,gd:4},
+          {name:"نادي تورينو",played:15,pts:16,gf:21,ga:25,gd:-4},{name:"نادي مونزا",played:15,pts:16,gf:24,ga:30,gd:-6},
+          {name:"نادي جنوة",played:15,pts:17,gf:15,ga:25,gd:-10},{name:"نادي كلياري",played:15,pts:17,gf:11,ga:21,gd:-10},
+          {name:"نادي ساسولو",played:16,pts:15,gf:22,ga:34,gd:-12},{name:"نادي ليتشه",played:16,pts:13,gf:15,ga:33,gd:-18},
+          {name:"فيورنتينا",played:16,pts:12,gf:21,ga:34,gd:-13},{name:"نادي فينيزيا",played:15,pts:11,gf:10,ga:26,gd:-16},
+          {name:"بارما كالتشيو 1913",played:16,pts:11,gf:12,ga:30,gd:-18},{name:"نادي أودينيزي",played:15,pts:9,gf:16,ga:33,gd:-17}
+        ]
+      },
+      bundesliga: {
+        name:"الألماني",
+        teams:[
+          {name:"باير 04 ليفركوزن",played:14,pts:31,gf:36,ga:20,gd:16},{name:"نادي فرايبورغ",played:13,pts:27,gf:28,ga:14,gd:14},
+          {name:"بوروسيا دورتموند",played:14,pts:30,gf:23,ga:13,gd:10},{name:"نادي بايرن ميونيخ",played:14,pts:29,gf:34,ga:13,gd:21},
+          {name:"نادى ار بي ليبزيج",played:14,pts:25,gf:38,ga:23,gd:15},{name:"نادي أوغسبورغ لكرة القدم",played:14,pts:21,gf:34,ga:27,gd:7},
+          {name:"إس في إلفيرسبيرج",played:14,pts:20,gf:27,ga:28,gd:-1},{name:"آينتراخت فرانكفورت",played:14,pts:20,gf:23,ga:29,gd:-6},
+          {name:"فيردر بريمن",played:14,pts:19,gf:25,ga:25,gd:0},{name:"نادي كولن",played:14,pts:17,gf:22,ga:20,gd:2},
+          {name:"ماينتس 05",played:14,pts:17,gf:27,ga:30,gd:-3},{name:"نادي شتوتغارت",played:13,pts:17,gf:21,ga:23,gd:-2},
+          {name:"نادي هامبورغ",played:14,pts:17,gf:14,ga:29,gd:-15},{name:"نادي هوفنهايم",played:13,pts:16,gf:20,ga:24,gd:-4},
+          {name:"نادي بادربورن 07",played:14,pts:13,gf:19,ga:24,gd:-5},{name:"شالكه 04",played:13,pts:10,gf:9,ga:21,gd:-12},
+          {name:"نادي يونيون برلين",played:13,pts:7,gf:11,ga:32,gd:-21},{name:"بوروسيا مونشنغلادباخ",played:13,pts:6,gf:18,ga:34,gd:-16}
+        ]
+      },
+      ligue1: {
+        name:"الفرنسي",
+        teams:[
+          {name:"باريس سان جيرمان",played:14,pts:35,gf:31,ga:12,gd:19},{name:"أولمبيك مرسيليا",played:14,pts:26,gf:29,ga:18,gd:11},
+          {name:"باريس إف سي",played:14,pts:24,gf:21,ga:13,gd:8},{name:"أولمبيك ليون",played:14,pts:23,gf:20,ga:15,gd:5},
+          {name:"نادي موناكو",played:14,pts:23,gf:21,ga:18,gd:3},{name:"ستاد رين",played:14,pts:23,gf:32,ga:30,gd:2},
+          {name:"نادي ليل",played:14,pts:22,gf:16,ga:13,gd:3},{name:"نادي لوريون",played:14,pts:22,gf:14,ga:11,gd:3},
+          {name:"ستاد بريست 29",played:14,pts:21,gf:23,ga:17,gd:6},{name:"نادي لانس",played:14,pts:20,gf:25,ga:20,gd:5},
+          {name:"نادي نيس",played:14,pts:20,gf:22,ga:19,gd:3},{name:"نادي تولوز",played:14,pts:18,gf:20,ga:20,gd:0},
+          {name:"نادي لومان",played:14,pts:15,gf:17,ga:24,gd:-7},{name:"نادي تروا",played:14,pts:14,gf:13,ga:24,gd:-11},
+          {name:"نادي ستراسبورغ",played:14,pts:13,gf:21,ga:27,gd:-6},{name:"نادي أوكسير",played:14,pts:13,gf:16,ga:29,gd:-13},
+          {name:"نادي أنجيه",played:14,pts:11,gf:13,ga:30,gd:-17},{name:"نادي لوهافر",played:14,pts:8,gf:14,ga:28,gd:-14}
+        ]
+      }
     };
 
     let activeLeague = "epl";
     const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || cloneData(d); } catch { return cloneData(d); } };
     const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-    function syncAdminUI() {
-      adminLockBox.classList.toggle("hidden", isAdmin);
-      adminPanel.classList.toggle("hidden", !isAdmin);
-      document.querySelectorAll(".admin-only").forEach(el => el.classList.toggle("hidden", !isAdmin));
-      renderMatches(); renderNews(); renderLeagues();
-    }
-
-    unlockForm.onsubmit = (e) => {
-      e.preventDefault();
-      if (adminPassInput.value === ADMIN_PASS) {
-        isAdmin = true; sessionStorage.setItem(AUTH_KEY, "1");
-        unlockMsg.textContent = ""; adminPassInput.value = ""; syncAdminUI();
-      } else { unlockMsg.textContent = "الرمز غير صحيح."; }
-    };
-    lockAdminBtn.onclick = () => { isAdmin = false; sessionStorage.removeItem(AUTH_KEY); syncAdminUI(); };
-
     function initTabs() {
       const btns = document.querySelectorAll("[data-tab]");
-      const tabs = ["matches", "news", "leagues", "admin"];
+      const tabs = ["matches", "news", "leagues"];
       btns.forEach((btn) => {
         btn.addEventListener("click", () => {
           const target = btn.dataset.tab;
@@ -277,18 +258,6 @@
         });
       });
     }
-
-    window.setMatchLink = (id) => {
-      if (!isAdmin) return;
-      const list = load(M_KEY, defaultMatches);
-      const m = list.find(x => x.id === id);
-      if (!m) return;
-      const input = prompt("حط رابط النقل المباشر (https://... أو خليه فارغ للحذف):", m.embed || "");
-      if (input === null) return;
-      m.embed = safeUrl(input);
-      save(M_KEY, list);
-      renderMatches();
-    };
 
     function renderMatches() {
       const q = searchMatch.value.trim().toLowerCase();
@@ -308,9 +277,7 @@
           </div>
           <div class="muted">التوقيت: ${m.time}</div>
           <div class="row">
-            ${m.embed ? `<button type="button" class="primary" onclick="openMatch(${m.id})">فتح المتابعة</button>` : `<span class="muted">متابعة نصية</span>`}
-            ${isAdmin ? `<button type="button" onclick="setMatchLink(${m.id})">${m.embed ? "تعديل الرابط" : "إضافة رابط البث"}</button>` : ""}
-            ${isAdmin ? `<button type="button" onclick="delMatch(${m.id})">حذف</button>` : ""}
+            ${safeUrl(m.embed) ? `<button type="button" class="primary" onclick="openMatch(${m.id})">فتح المتابعة</button>` : `<span class="muted">متابعة نصية</span>`}
           </div>
         </article>
       `).join("") || `<p class="muted">لا توجد مباريات مطابقة.</p>`;
@@ -320,30 +287,24 @@
       const m = load(M_KEY, defaultMatches).find(x => x.id === id);
       const url = safeUrl(m?.embed);
       if (!url) return;
-      playerTitle.textContent = `${m.home} × ${m.away}`; playerFrame.src = url; playerBox.classList.remove("hidden");
+      playerTitle.textContent = `${m.home} × ${m.away}`;
+      playerFrame.src = url;
+      playerBox.classList.remove("hidden");
+      playerBox.scrollIntoView({ behavior:"smooth", block:"nearest" });
     };
     closePlayer.onclick = () => { playerFrame.src = ""; playerBox.classList.add("hidden"); };
-    window.delMatch = (id) => { if (!isAdmin) return; save(M_KEY, load(M_KEY, defaultMatches).filter(x => x.id !== id)); renderMatches(); };
-
-    matchForm.onsubmit = (e) => {
-      e.preventDefault(); if (!isAdmin) return;
-      const list = load(M_KEY, defaultMatches);
-      list.unshift({ id:Date.now(), home:mHome.value.trim(), away:mAway.value.trim(), score:mScore.value.trim()||"vs", time:mTime.value.trim(), league:mLeague.value.trim(), status:mStatus.value, embed:safeUrl(mEmbed.value) });
-      save(M_KEY, list); e.target.reset(); document.querySelector('[data-tab="matches"]').click(); renderMatches();
-    };
 
     function renderNews() {
       const q = searchNews.value.trim().toLowerCase(); const cat = filterCat.value;
       const list = load(N_KEY, defaultNews).filter(n => (cat === "all" || n.cat === cat) && (!q || `${n.title} ${n.body}`.toLowerCase().includes(q)));
       newsGrid.innerHTML = list.map(n => `
         <article class="card">
-          ${n.img ? `<img class="news-img" src="${n.img}" alt="" loading="lazy" />` : ""}
+          ${safeUrl(n.img) ? `<img class="news-img" src="${safeUrl(n.img)}" alt="" loading="lazy" />` : ""}
           <span class="pill" style="width:fit-content">${n.cat}</span>
           <strong>${n.title}</strong>
           <p class="muted" style="margin:0;line-height:1.5">${n.body.slice(0,110)}${n.body.length>110?"...":""}</p>
           <div class="row">
             <button type="button" class="primary" onclick="openNews(${n.id})">قراءة الخبر</button>
-            ${isAdmin ? `<button type="button" onclick="delNews(${n.id})">حذف</button>` : ""}
           </div>
         </article>
       `).join("") || `<p class="muted">لا توجد أخبار مطابقة.</p>`;
@@ -353,18 +314,11 @@
       const n = load(N_KEY, defaultNews).find(x => x.id === id);
       if (!n) return;
       modalCat.textContent = n.cat; modalTitle.textContent = n.title; modalBody.textContent = n.body;
-      if (n.img) { modalImg.src = n.img; modalImg.classList.remove("hidden"); } else { modalImg.src = ""; modalImg.classList.add("hidden"); }
+      const imgUrl = safeUrl(n.img);
+      if (imgUrl) { modalImg.src = imgUrl; modalImg.classList.remove("hidden"); } else { modalImg.src = ""; modalImg.classList.add("hidden"); }
       newsModal.classList.remove("hidden");
     };
     window.closeNews = () => { newsModal.classList.add("hidden"); modalImg.src = ""; };
-    window.delNews = (id) => { if (!isAdmin) return; save(N_KEY, load(N_KEY, defaultNews).filter(x => x.id !== id)); renderNews(); };
-
-    newsForm.onsubmit = (e) => {
-      e.preventDefault(); if (!isAdmin) return;
-      const list = load(N_KEY, defaultNews);
-      list.unshift({ id:Date.now(), title:nTitle.value.trim(), cat:nCat.value, img:safeUrl(nImg.value), body:nBody.value.trim() });
-      save(N_KEY, list); e.target.reset(); document.querySelector('[data-tab="news"]').click(); renderNews();
-    };
 
     function sortTeams(teams) {
       return [...teams].sort((a, b) => {
@@ -382,38 +336,11 @@
       const teams = sortTeams(data[activeLeague]?.teams || []);
       leagueBody.innerHTML = teams.map((t, i) => {
         const gf = t.gf ?? 0, ga = t.ga ?? 0, gd = t.gd ?? (gf - ga);
-        return `<tr><td>${i+1}</td><td>${t.name}</td><td>${t.played??0}</td><td><strong>${t.pts??0}</strong></td><td>${gf}</td><td>${ga}</td><td>${gd>0?"+"+gd:gd}</td>${isAdmin?`<td><button type="button" onclick="fillTeam('${encodeURIComponent(t.name)}')">تعديل</button></td>`:""}</tr>`;
+        return `<tr><td>${i+1}</td><td>${t.name}</td><td>${t.played??0}</td><td><strong>${t.pts??0}</strong></td><td>${gf}</td><td>${ga}</td><td>${gd>0?"+"+gd:gd}</td></tr>`;
       }).join("");
     }
 
     window.pickLeague = (k) => { activeLeague = k; renderLeagues(); };
-    window.fillTeam = (enc) => {
-      if (!isAdmin) return;
-      const name = decodeURIComponent(enc);
-      const t = (load(L_KEY, defaultLeagues)[activeLeague]?.teams || []).find(x => x.name === name);
-      if (!t) return;
-      tName.value = t.name; tPlayed.value = t.played??0; tPts.value = t.pts??0; tGf.value = t.gf??0; tGa.value = t.ga??0;
-    };
-
-    teamForm.onsubmit = (e) => {
-      e.preventDefault(); if (!isAdmin) return;
-      const data = load(L_KEY, defaultLeagues);
-      const gf = +tGf.value||0, ga = +tGa.value||0;
-      const row = { name:tName.value.trim(), played:+tPlayed.value||0, pts:+tPts.value||0, gf, ga, gd:gf-ga };
-      if (!data[activeLeague]) data[activeLeague] = cloneData(defaultLeagues[activeLeague]);
-      const arr = data[activeLeague].teams;
-      const idx = arr.findIndex(x => x.name === row.name);
-      if (idx >= 0) arr[idx] = row; else arr.push(row);
-      save(L_KEY, data); e.target.reset(); renderLeagues();
-    };
-
-    resetLeagues.onclick = async () => {
-      if (!isAdmin) return;
-      localStorage.removeItem(L_KEY);
-      save(L_KEY, cloneData(defaultLeagues));
-      renderLeagues();
-      await syncStandingsJson();
-    };
 
     async function syncMatchesJson() {
       try {
@@ -448,7 +375,7 @@
     searchMatch.oninput = renderMatches; filterStatus.onchange = renderMatches;
     searchNews.oninput = renderNews; filterCat.onchange = renderNews;
 
-    initTabs(); syncAdminUI();
+    initTabs(); renderMatches(); renderNews(); renderLeagues();
     syncMatchesJson(); syncStandingsJson();
     setInterval(() => { syncMatchesJson(); syncStandingsJson(); }, 15 * 60 * 1000);
   </script>
