@@ -61,7 +61,13 @@ const SEED_DATA = {
       id: "n-1",
       title: "متابعة مباشرة لمباريات اليوم والغد والنتائج",
       tag: "أخبار",
-      summary: "تغطية شاملة للدوريات الخمس الكبرى مع إمكانية إضافة روابط البث."
+      summary: "تغطية شاملة للدوريات الخمس الكبرى مع روابط البث ومزامنة KORA_KV."
+    },
+    {
+      id: "n-2",
+      title: "إدارة الصلاحيات والأدمنز من لوحة التحكم",
+      tag: "منصة",
+      summary: "إضافة أو إزالة الأدمنز وتعديل JSON والبيانات الافتراضية مباشرة من /admin."
     }
   ],
   standings: [
@@ -115,6 +121,7 @@ const SEED_DATA = {
 };
 
 const KV_KEY = "KORA_SITE_DATA_V3";
+const BUCKETS = ["todayMatches", "tomorrowMatches", "results"];
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -143,7 +150,11 @@ function safeUrl(raw) {
 
 function escHtml(s) {
   return String(s || "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   }[c]));
 }
 
@@ -164,117 +175,194 @@ function isAdmin(request, env, data) {
   const hasAccess = Boolean(env.CF_ACCESS_TEAM_DOMAIN && env.CF_ACCESS_AUD);
   const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
   if (hasAccess && !jwt) return false;
+
   const email = getCallerEmail(request, env);
   if (!hasAccess && !email) return true;
   if (isOwner(email, env)) return true;
   return new Set((data.admins || []).map(normEmail)).has(email);
 }
 
-async function loadData(env) {
-  const owner = normEmail(env.OWNER_EMAIL || SEED_DATA.admins[0]);
-  if (!env.KORA_KV) return { ...SEED_DATA, admins: owner ? [owner] : SEED_DATA.admins };
+function sanitizeMatchList(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(m => ({
+    id: String(m?.id || ("m-" + Math.random().toString(36).slice(2, 8))),
+    league: String(m?.league || "الدوري الإنجليزي الممتاز"),
+    home: String(m?.home || ""),
+    away: String(m?.away || ""),
+    time: String(m?.time || "20:00 UTC"),
+    status: String(m?.status || "UPCOMING"),
+    score: String(m?.score || "vs"),
+    streamUrl: safeUrl(m?.streamUrl)
+  }));
+}
 
-  let raw = await env.KORA_KV.get(KV_KEY, "json");
-  if (!raw) {
-    const v2 = await env.KORA_KV.get("KORA_SITE_DATA_V2", "json");
-    if (v2 && Array.isArray(v2.matches)) {
-      raw = {
-        ...SEED_DATA,
-        todayMatches: v2.matches.filter(m => m.status !== "FT"),
-        results: v2.matches.filter(m => m.status === "FT"),
-        news: Array.isArray(v2.news) ? v2.news : SEED_DATA.news,
-        standings: Array.isArray(v2.standings) ? v2.standings : SEED_DATA.standings,
-        admins: Array.isArray(v2.admins) ? v2.admins : SEED_DATA.admins,
-        updatedAt: new Date().toISOString()
-      };
-      await env.KORA_KV.put(KV_KEY, JSON.stringify(raw));
-    }
-  }
-
+function normalizeState(raw, owner) {
   const admins = Array.from(new Set([
     ...(owner ? [owner] : []),
     ...(Array.isArray(raw?.admins) ? raw.admins.map(normEmail).filter(Boolean) : SEED_DATA.admins)
   ]));
-
-  if (!raw || !Array.isArray(raw.todayMatches)) {
-    const initial = { ...SEED_DATA, admins, updatedAt: new Date().toISOString() };
-    await env.KORA_KV.put(KV_KEY, JSON.stringify(initial));
-    return initial;
-  }
-
   return {
     admins,
-    todayMatches: raw.todayMatches.map(m => ({ ...m, streamUrl: safeUrl(m.streamUrl) })),
-    tomorrowMatches: Array.isArray(raw.tomorrowMatches) ? raw.tomorrowMatches.map(m => ({ ...m, streamUrl: safeUrl(m.streamUrl) })) : SEED_DATA.tomorrowMatches,
-    results: Array.isArray(raw.results) ? raw.results.map(m => ({ ...m, streamUrl: safeUrl(m.streamUrl) })) : SEED_DATA.results,
-    news: Array.isArray(raw.news) ? raw.news : SEED_DATA.news,
-    standings: Array.isArray(raw.standings) ? raw.standings : SEED_DATA.standings,
-    updatedAt: raw.updatedAt || null
+    todayMatches: Array.isArray(raw?.todayMatches) ? sanitizeMatchList(raw.todayMatches) : SEED_DATA.todayMatches,
+    tomorrowMatches: Array.isArray(raw?.tomorrowMatches) ? sanitizeMatchList(raw.tomorrowMatches) : SEED_DATA.tomorrowMatches,
+    results: Array.isArray(raw?.results) ? sanitizeMatchList(raw.results) : SEED_DATA.results,
+    news: Array.isArray(raw?.news) ? raw.news : SEED_DATA.news,
+    standings: Array.isArray(raw?.standings) ? raw.standings : SEED_DATA.standings,
+    updatedAt: raw?.updatedAt || null
   };
 }
 
+async function loadData(env) {
+  const owner = normEmail(env.OWNER_EMAIL || SEED_DATA.admins[0]);
+  const fallback = normalizeState(SEED_DATA, owner);
+  if (!env.KORA_KV) return fallback;
+
+  try {
+    let raw = await env.KORA_KV.get(KV_KEY, "json");
+    if (!raw) {
+      const v2 = await env.KORA_KV.get("KORA_SITE_DATA_V2", "json");
+      if (v2 && Array.isArray(v2.matches)) {
+        raw = normalizeState({
+          ...SEED_DATA,
+          admins: v2.admins,
+          todayMatches: v2.matches.filter(m => m.status !== "FT"),
+          results: v2.matches.filter(m => m.status === "FT"),
+          news: v2.news,
+          standings: v2.standings,
+          updatedAt: new Date().toISOString()
+        }, owner);
+        await env.KORA_KV.put(KV_KEY, JSON.stringify(raw));
+      }
+    }
+
+    if (!raw || !Array.isArray(raw.todayMatches)) {
+      const initial = { ...fallback, updatedAt: new Date().toISOString() };
+      await env.KORA_KV.put(KV_KEY, JSON.stringify(initial));
+      return initial;
+    }
+
+    return normalizeState(raw, owner);
+  } catch {
+    return fallback;
+  }
+}
+
 async function saveData(env, data) {
-  const next = { ...data, updatedAt: new Date().toISOString() };
+  const owner = normEmail(env.OWNER_EMAIL || SEED_DATA.admins[0]);
+  const next = { ...normalizeState(data, owner), updatedAt: new Date().toISOString() };
   if (env.KORA_KV) await env.KORA_KV.put(KV_KEY, JSON.stringify(next));
   return next;
 }
 
 async function syncExternalFeed(env, current) {
   if (!env.SPORTS_FEED_URL) return current;
-  const headers = { accept: "application/json" };
-  if (env.SPORTS_FEED_TOKEN) headers.authorization = "Bearer " + env.SPORTS_FEED_TOKEN;
-  const res = await fetch(env.SPORTS_FEED_URL, { headers });
-  if (!res.ok) return current;
-  const feed = await res.json();
-  const next = {
-    ...current,
-    todayMatches: Array.isArray(feed.todayMatches) ? feed.todayMatches : current.todayMatches,
-    tomorrowMatches: Array.isArray(feed.tomorrowMatches) ? feed.tomorrowMatches : current.tomorrowMatches,
-    results: Array.isArray(feed.results) ? feed.results : current.results,
-    news: Array.isArray(feed.news) ? feed.news : current.news,
-    standings: Array.isArray(feed.standings) ? feed.standings : current.standings,
-    updatedAt: new Date().toISOString()
-  };
-  if (env.KORA_KV) await env.KORA_KV.put(KV_KEY, JSON.stringify(next));
-  return next;
+  try {
+    const headers = { accept: "application/json" };
+    if (env.SPORTS_FEED_TOKEN) headers.authorization = "Bearer " + env.SPORTS_FEED_TOKEN;
+    const res = await fetch(env.SPORTS_FEED_URL, { headers });
+    if (!res.ok) return current;
+    const feed = await res.json();
+
+    const streamMap = new Map();
+    for (const b of BUCKETS) {
+      for (const m of current[b] || []) {
+        if (m.streamUrl) streamMap.set(m.id, safeUrl(m.streamUrl));
+      }
+    }
+
+    const mergeBucket = (incoming, fallbackList) => {
+      if (!Array.isArray(incoming)) return fallbackList;
+      return sanitizeMatchList(incoming).map(m => ({
+        ...m,
+        streamUrl: m.streamUrl || streamMap.get(m.id) || ""
+      }));
+    };
+
+    const next = {
+      ...current,
+      todayMatches: mergeBucket(feed.todayMatches, current.todayMatches),
+      tomorrowMatches: mergeBucket(feed.tomorrowMatches, current.tomorrowMatches),
+      results: mergeBucket(feed.results, current.results),
+      news: Array.isArray(feed.news) ? feed.news : current.news,
+      standings: Array.isArray(feed.standings) ? feed.standings : current.standings,
+      updatedAt: new Date().toISOString()
+    };
+    if (env.KORA_KV) await env.KORA_KV.put(KV_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return current;
+  }
 }
 
 function adminPanelHtml(callerEmail, ownerEmail) {
-  return [
-    '<section class="box">',
-    '<h3>إضافة / تحديث مباراة ورابط البث</h3>',
-    '<div class="grid2">',
-    '<select id="m-bucket"><option value="todayMatches">مباريات اليوم</option><option value="tomorrowMatches">مباريات الغد</option><option value="results">نتائج المباريات</option></select>',
-    '<input id="m-id" placeholder="المعرّف (اختياري)" />',
-    '<input id="m-league" placeholder="الدوري (مثال: الدوري الإنجليزي الممتاز)" />',
-    '<input id="m-home" placeholder="الفريق المضيف" />',
-    '<input id="m-away" placeholder="الفريق الضيف" />',
-    '<input id="m-time" placeholder="الوقت (مثال: 20:00 UTC أو FT)" />',
-    '<input id="m-score" placeholder="النتيجة (مثال: 2 - 1 أو vs)" />',
-    '<input id="m-stream" placeholder="رابط المباراة (https://...)" />',
-    '</div>',
-    '<div class="toolbar" style="margin-top:10px"><button class="primary" onclick="upsertMatch()">حفظ المباراة</button></div>',
+  return `
+    <section class="box">
+      <h3>إضافة / تحديث مباراة ورابط البث</h3>
+      <div class="grid2">
+        <select id="m-bucket">
+          <option value="todayMatches">مباريات اليوم</option>
+          <option value="tomorrowMatches">مباريات الغد</option>
+          <option value="results">نتائج المباريات</option>
+        </select>
+        <input id="m-id" placeholder="المعرّف (اختياري)" />
+        <input id="m-league" placeholder="الدوري (مثال: الدوري الإنجليزي الممتاز)" />
+        <input id="m-home" placeholder="الفريق المضيف" />
+        <input id="m-away" placeholder="الفريق الضيف" />
+        <input id="m-time" placeholder="الوقت (مثال: 20:00 UTC أو FT)" />
+        <input id="m-score" placeholder="النتيجة (مثال: 2 - 1 أو vs)" />
+        <input id="m-stream" placeholder="رابط المباراة (https://...)" />
+      </div>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="primary" type="button" onclick="upsertMatch()">حفظ المباراة</button>
+      </div>
 
-    '<h3 style="margin-top:18px">إضافة خبر</h3>',
-    '<div class="grid2"><input id="n-title" placeholder="عنوان الخبر" /><input id="n-tag" placeholder="التصنيف" /></div>',
-    '<div style="margin-top:8px"><input id="n-summary" style="width:100%" placeholder="ملخص الخبر" /></div>',
-    '<div class="toolbar" style="margin-top:10px"><button class="primary" onclick="addNews()">نشر الخبر</button></div>',
+      <h3 style="margin-top:18px">إضافة خبر</h3>
+      <div class="grid2">
+        <input id="n-title" placeholder="عنوان الخبر" />
+        <input id="n-tag" placeholder="التصنيف" />
+      </div>
+      <div style="margin-top:8px">
+        <input id="n-summary" style="width:100%" placeholder="ملخص الخبر" />
+      </div>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="primary" type="button" onclick="addNews()">نشر الخبر</button>
+      </div>
 
-    '<h3 style="margin-top:18px">تحديث ترتيب ونقاط دوري</h3>',
-    '<div class="grid2"><input id="s-league" placeholder="اسم الدوري" /><input id="s-pos" type="number" placeholder="المركز" /><input id="s-team" placeholder="اسم الفريق" /><input id="s-played" type="number" placeholder="لعب" /><input id="s-pts" type="number" placeholder="النقاط" /></div>',
-    '<div class="toolbar" style="margin-top:10px"><button class="primary" onclick="upsertStanding()">حفظ الترتيب</button></div>',
+      <h3 style="margin-top:18px">تحديث ترتيب ونقاط دوري</h3>
+      <div class="grid2">
+        <input id="s-league" placeholder="اسم الدوري" />
+        <input id="s-pos" type="number" placeholder="المركز" />
+        <input id="s-team" placeholder="اسم الفريق" />
+        <input id="s-played" type="number" placeholder="لعب" />
+        <input id="s-pts" type="number" placeholder="النقاط" />
+      </div>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="primary" type="button" onclick="upsertStanding()">حفظ الترتيب</button>
+      </div>
 
-    '<h3 style="margin-top:18px">إدارة الأدمنز (المالك: ' + escHtml(ownerEmail) + ')</h3>',
-    '<div class="meta">الحساب الحالي: ' + escHtml(callerEmail || "غير محدد") + '</div>',
-    '<div class="toolbar" style="margin-top:8px"><input id="admin-email" placeholder="إيميل أدمن جديد" /><button class="primary" onclick="addAdmin()">إضافة</button><button onclick="resetSeed()">استعادة الافتراضي</button></div>',
-    '<div id="admins-list" class="meta" style="margin-top:8px"></div>',
-    '<div id="admin-msg" class="msg"></div>',
-    '</section>'
-  ].join("");
+      <h3 style="margin-top:18px">إدارة الأدمنز (المالك: ${escHtml(ownerEmail)})</h3>
+      <div class="meta">الحساب الحالي: ${escHtml(callerEmail || "غير محدد")}</div>
+      <div class="toolbar" style="margin-top:8px">
+        <input id="admin-email" placeholder="إيميل أدمن جديد" />
+        <button class="primary" type="button" onclick="addAdmin()">إضافة</button>
+        <button type="button" onclick="resetSeed()">استعادة الافتراضي</button>
+      </div>
+      <div id="admins-list" class="meta" style="margin-top:8px"></div>
+
+      <h3 style="margin-top:18px">تحرير JSON المباشر (KORA_KV)</h3>
+      <textarea id="admin-json"></textarea>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="primary" type="button" onclick="saveRawJson()">حفظ JSON في KORA_KV</button>
+      </div>
+      <div id="admin-msg" class="msg"></div>
+    </section>
+  `;
 }
 
 function renderHtml(isAdminView, callerEmail, ownerEmail) {
-  const adminSection = isAdminView ? adminPanelHtml(callerEmail, ownerEmail) : "";
+  const adminBlock = isAdminView ? adminPanelHtml(callerEmail, ownerEmail) : "";
+  const seedJson = JSON.stringify(SEED_DATA).replace(/</g, "\\u003c");
+
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -282,25 +370,26 @@ function renderHtml(isAdminView, callerEmail, ownerEmail) {
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${isAdminView ? "لوحة الإدارة - عالم الكرة" : "عالم الكرة"}</title>
   <style>
-    :root { --bg:#0b1020; --card:#131b31; --text:#f3f6fc; --muted:#9fb0d0; --accent:#16a34a; --border:#243154; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
-    header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:12px 14px; border-bottom:1px solid var(--border); background:#0f1629; }
-    .brand { font-weight:800; font-size:18px; }
-    nav { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-    button, select, input { background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:10px; padding:8px 11px; font-size:14px; }
-    button { cursor:pointer; }
-    button.active, button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
-    a.btn { display:inline-block; padding:8px 11px; border-radius:10px; background:#1c2947; color:#fff; text-decoration:none; border:1px solid var(--border); font-size:14px; }
-    main { max-width:980px; margin:16px auto; padding:0 12px 48px; display:grid; gap:12px; }
-    .box { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; }
-    .toolbar, .grid2 { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-    .grid2 > * { flex:1 1 190px; }
-    .item { padding:12px; border-radius:10px; background:#0d1426; border:1px solid var(--border); margin-top:10px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:center; }
-    .meta { color:var(--muted); font-size:13px; margin-top:4px; }
-    table { width:100%; border-collapse:collapse; margin-top:8px; }
-    th, td { padding:8px; border-bottom:1px solid var(--border); text-align:right; }
-    .msg { font-size:13px; color:#86efac; margin-top:8px; }
+    :root{--bg:#0b1020;--card:#131b31;--text:#f3f6fc;--muted:#9fb0d0;--accent:#16a34a;--border:#243154}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+    header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);background:#0f1629}
+    .brand{font-weight:800;font-size:18px}
+    nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    button,select,input,textarea{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 11px;font-size:14px}
+    button{cursor:pointer}
+    button.active,button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+    a.btn{display:inline-block;padding:8px 11px;border-radius:10px;background:#1c2947;color:#fff;text-decoration:none;border:1px solid var(--border);font-size:14px}
+    main{max-width:980px;margin:16px auto;padding:0 12px 48px;display:grid;gap:12px}
+    .box{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px}
+    .toolbar,.grid2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .grid2>*{flex:1 1 190px}
+    .item{padding:12px;border-radius:10px;background:#0d1426;border:1px solid var(--border);margin-top:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+    .meta{color:var(--muted);font-size:13px;margin-top:4px}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{padding:8px;border-bottom:1px solid var(--border);text-align:right}
+    textarea{width:100%;min-height:220px;font-family:ui-monospace,monospace;direction:ltr;text-align:left}
+    .msg{font-size:13px;color:#86efac;margin-top:8px}
   </style>
 </head>
 <body>
@@ -319,9 +408,7 @@ function renderHtml(isAdminView, callerEmail, ownerEmail) {
   <main>
     <div class="box toolbar">
       <button class="primary" type="button" onclick="loadAll(true)">تحديث الآن</button>
-      <select id="league-filter" onchange="render()">
-        <option value="ALL">كل الدوريات</option>
-      </select>
+      <select id="league-filter" onchange="render()"><option value="ALL">كل الدوريات</option></select>
       <input id="search-input" placeholder="ابحث عن فريق أو بطولة أو خبر..." oninput="render()" />
       <span id="sync-status" class="meta">تحديث تلقائي كل 60 ثانية</span>
     </div>
@@ -331,184 +418,183 @@ function renderHtml(isAdminView, callerEmail, ownerEmail) {
     <section id="view-results" class="box" style="display:none"><h3>نتائج المباريات</h3><div id="list-results"></div></section>
     <section id="view-news" class="box" style="display:none"><h3>آخر الأخبار</h3><div id="list-news"></div></section>
     <section id="view-standings" class="box" style="display:none"><h3>ترتيب ونقاط الدوريات الخمس الكبرى</h3><div id="list-standings"></div></section>
-    ${adminSection}
+    ${adminBlock}
   </main>
 
   <script>
     const IS_ADMIN = ${isAdminView ? "true" : "false"};
-    const TABS = ["today", "tomorrow", "results", "news", "standings"];
-    let state = { admins: [], todayMatches: [], tomorrowMatches: [], results: [], news: [], standings: [], updatedAt: null };
+    const TABS = ["today","tomorrow","results","news","standings"];
+    let state = ${seedJson};
 
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, function(c) {
-        return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c];
-      });
-    }
+    function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
-    function switchTab(tab) {
-      for (let i = 0; i < TABS.length; i++) {
-        const t = TABS[i];
-        document.getElementById("view-" + t).style.display = (t === tab) ? "block" : "none";
-        document.getElementById("tab-" + t).classList.toggle("active", t === tab);
+    function switchTab(tab){
+      for (const t of TABS){
+        const el = document.getElementById("view-"+t);
+        const btn = document.getElementById("tab-"+t);
+        if(el) el.style.display = (t===tab) ? "block" : "none";
+        if(btn) btn.classList.toggle("active", t===tab);
       }
       render();
     }
 
-    async function loadAll(sync) {
+    async function safeJson(url, fallback){
+      try{
+        const r = await fetch(url);
+        if(!r.ok) return fallback;
+        return await r.json();
+      }catch{
+        return fallback;
+      }
+    }
+
+    async function loadAll(sync){
       const q = sync ? "?sync=1" : "";
-      const [tRes, tmRes, rRes, nRes, sRes, aRes] = await Promise.all([
-        fetch("/api/matches/today" + q),
-        fetch("/api/matches/tomorrow" + q),
-        fetch("/api/results" + q),
-        fetch("/api/news" + q),
-        fetch("/api/standings" + q),
-        IS_ADMIN ? fetch("/api/admin/state") : Promise.resolve(null)
+      const [t,tm,r,n,s] = await Promise.all([
+        safeJson("/api/matches/today"+q, state.todayMatches),
+        safeJson("/api/matches/tomorrow"+q, state.tomorrowMatches),
+        safeJson("/api/results"+q, state.results),
+        safeJson("/api/news"+q, state.news),
+        safeJson("/api/standings"+q, state.standings)
       ]);
-      state.todayMatches = await tRes.json();
-      state.tomorrowMatches = await tmRes.json();
-      state.results = await rRes.json();
-      state.news = await nRes.json();
-      state.standings = await sRes.json();
-      if (aRes && aRes.ok) {
-        const meta = await aRes.json();
-        state.admins = meta.admins || [];
-        state.updatedAt = meta.updatedAt || null;
+      state.todayMatches = Array.isArray(t)?t:state.todayMatches;
+      state.tomorrowMatches = Array.isArray(tm)?tm:state.tomorrowMatches;
+      state.results = Array.isArray(r)?r:state.results;
+      state.news = Array.isArray(n)?n:state.news;
+      state.standings = Array.isArray(s)?s:state.standings;
+
+      if(IS_ADMIN){
+        const meta = await safeJson("/api/admin/state", null);
+        if(meta){
+          state.admins = meta.admins || state.admins;
+          state.updatedAt = meta.updatedAt || null;
+        }
+        const ta = document.getElementById("admin-json");
+        if(ta){
+          ta.value = JSON.stringify({
+            todayMatches: state.todayMatches,
+            tomorrowMatches: state.tomorrowMatches,
+            results: state.results,
+            news: state.news,
+            standings: state.standings
+          }, null, 2);
+        }
       }
 
-      const leagues = new Set([
-        ...state.todayMatches.map(m => m.league),
-        ...state.tomorrowMatches.map(m => m.league),
-        ...state.results.map(m => m.league),
-        ...state.standings.map(s => s.league)
-      ]);
+      const leagues = new Set([...state.todayMatches,...state.tomorrowMatches,...state.results,...state.standings].map(x=>x.league).filter(Boolean));
       const sel = document.getElementById("league-filter");
       const prev = sel.value;
-      sel.innerHTML = '<option value="ALL">كل الدوريات</option>' +
-        Array.from(leagues).map(l => '<option value="' + esc(l) + '">' + esc(l) + '</option>').join("");
-      if (leagues.has(prev)) sel.value = prev;
+      sel.innerHTML = '<option value="ALL">كل الدوريات</option>' + [...leagues].map(l=>'<option value="'+esc(l)+'">'+esc(l)+'</option>').join("");
+      if(leagues.has(prev)) sel.value = prev;
 
       document.getElementById("sync-status").textContent =
-        "تحديث تلقائي كل 60 ثانية" + (state.updatedAt ? " • آخر حفظ: " + state.updatedAt : "");
+        "تحديث تلقائي كل 60 ثانية" + (state.updatedAt ? " • آخر حفظ: "+state.updatedAt : "");
       render();
     }
 
-    function renderMatches(targetId, list, bucket) {
+    function renderMatches(id, list, bucket){
       const league = document.getElementById("league-filter").value;
       const term = document.getElementById("search-input").value.trim().toLowerCase();
-      const filtered = (list || []).filter(m =>
-        (league === "ALL" || m.league === league) &&
-        (!term || JSON.stringify(m).toLowerCase().includes(term))
-      );
-      document.getElementById(targetId).innerHTML = filtered.length
-        ? filtered.map(m => {
-            const watch = m.streamUrl ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(m.streamUrl) + '">مشاهدة</a>' : '<span class="meta">بدون رابط</span>';
-            const del = IS_ADMIN ? '<button type="button" onclick="deleteMatch(\'' + bucket + '\',\'' + esc(m.id) + '\')">حذف</button>' : '';
-            return '<div class="item"><div><strong>' + esc(m.home) + ' ' + esc(m.score) + ' ' + esc(m.away) + '</strong><div class="meta">' + esc(m.league) + ' • ' + esc(m.time) + '</div></div><div class="toolbar">' + watch + del + '</div></div>';
-          }).join("")
-        : '<div class="meta">لا توجد مباريات.</div>';
+      const rows = (list||[]).filter(m=>(league==="ALL"||m.league===league)&&(!term||JSON.stringify(m).toLowerCase().includes(term)));
+      document.getElementById(id).innerHTML = rows.length ? rows.map(m=>{
+        const watch = m.streamUrl ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="'+esc(m.streamUrl)+'">مشاهدة</a>' : '<span class="meta">بدون رابط</span>';
+        const del = IS_ADMIN ? '<button type="button" onclick="deleteMatch(\''+bucket+'\',\''+esc(m.id)+'\')">حذف</button>' : '';
+        return '<div class="item"><div><strong>'+esc(m.home)+' '+esc(m.score)+' '+esc(m.away)+'</strong><div class="meta">'+esc(m.league)+' • '+esc(m.time)+'</div></div><div class="toolbar">'+watch+del+'</div></div>';
+      }).join("") : '<div class="meta">لا توجد مباريات.</div>';
     }
 
-    function render() {
+    function render(){
       renderMatches("list-today", state.todayMatches, "todayMatches");
       renderMatches("list-tomorrow", state.tomorrowMatches, "tomorrowMatches");
       renderMatches("list-results", state.results, "results");
 
       const term = document.getElementById("search-input").value.trim().toLowerCase();
-      const news = (state.news || []).filter(n => !term || JSON.stringify(n).toLowerCase().includes(term));
-      document.getElementById("list-news").innerHTML = news.length
-        ? news.map(n => '<div class="item"><div><strong>' + esc(n.title) + '</strong><div class="meta">' + esc(n.tag || "أخبار") + '</div><p style="margin:6px 0 0">' + esc(n.summary) + '</p></div></div>').join("")
-        : '<div class="meta">لا توجد أخبار.</div>';
+      const news = (state.news||[]).filter(n=>!term||JSON.stringify(n).toLowerCase().includes(term));
+      document.getElementById("list-news").innerHTML = news.length ? news.map(n=>'<div class="item"><div><strong>'+esc(n.title)+'</strong><div class="meta">'+esc(n.tag||"أخبار")+'</div><p style="margin:6px 0 0">'+esc(n.summary)+'</p></div></div>').join("") : '<div class="meta">لا توجد أخبار.</div>';
 
       const league = document.getElementById("league-filter").value;
-      const standings = (state.standings || []).filter(s => league === "ALL" || s.league === league);
-      document.getElementById("list-standings").innerHTML = standings.length
-        ? standings.map(s => '<div class="box" style="margin-top:10px"><strong>' + esc(s.league) + '</strong><table><thead><tr><th>#</th><th>الفريق</th><th>لعب</th><th>النقاط</th></tr></thead><tbody>' +
-            s.rows.map(r => '<tr><td>' + esc(r.pos) + '</td><td>' + esc(r.team) + '</td><td>' + esc(r.played) + '</td><td>' + esc(r.pts) + '</td></tr>').join("") +
-            '</tbody></table></div>').join("")
-        : '<div class="meta">لا يوجد ترتيب.</div>';
+      const st = (state.standings||[]).filter(s=>league==="ALL"||s.league===league);
+      document.getElementById("list-standings").innerHTML = st.length ? st.map(s=>'<div class="box" style="margin-top:10px"><strong>'+esc(s.league)+'</strong><table><thead><tr><th>#</th><th>الفريق</th><th>لعب</th><th>النقاط</th></tr></thead><tbody>'+s.rows.map(r=>'<tr><td>'+esc(r.pos)+'</td><td>'+esc(r.team)+'</td><td>'+esc(r.played)+'</td><td>'+esc(r.pts)+'</td></tr>').join("")+'</tbody></table></div>').join("") : '<div class="meta">لا يوجد ترتيب.</div>';
 
-      if (IS_ADMIN) {
-        document.getElementById("admins-list").innerHTML = (state.admins || []).map(a =>
-          '<span style="margin-left:10px">' + esc(a) + ' <button type="button" onclick="removeAdmin(\'' + esc(a) + '\')">إزالة</button></span>'
-        ).join("");
+      if(IS_ADMIN){
+        document.getElementById("admins-list").innerHTML = (state.admins||[]).map(a=>'<span style="margin-left:10px">'+esc(a)+' <button type="button" onclick="removeAdmin(\''+esc(a)+'\')">إزالة</button></span>').join("");
       }
     }
 
-    function setMsg(t) {
-      const el = document.getElementById("admin-msg");
-      if (el) el.textContent = t;
-    }
+    function setMsg(t){const el=document.getElementById("admin-msg"); if(el) el.textContent=t;}
 
-    async function upsertMatch() {
-      const payload = {
-        bucket: document.getElementById("m-bucket").value,
-        id: document.getElementById("m-id").value.trim() || ("m-" + Date.now()),
-        league: document.getElementById("m-league").value.trim() || "الدوري الإنجليزي الممتاز",
-        home: document.getElementById("m-home").value.trim(),
-        away: document.getElementById("m-away").value.trim(),
-        time: document.getElementById("m-time").value.trim() || "20:00 UTC",
-        score: document.getElementById("m-score").value.trim() || "vs",
-        streamUrl: document.getElementById("m-stream").value.trim()
+    async function upsertMatch(){
+      const payload={
+        bucket:document.getElementById("m-bucket").value,
+        id:document.getElementById("m-id").value.trim()||("m-"+Date.now()),
+        league:document.getElementById("m-league").value.trim()||"الدوري الإنجليزي الممتاز",
+        home:document.getElementById("m-home").value.trim(),
+        away:document.getElementById("m-away").value.trim(),
+        time:document.getElementById("m-time").value.trim()||"20:00 UTC",
+        score:document.getElementById("m-score").value.trim()||"vs",
+        streamUrl:document.getElementById("m-stream").value.trim()
       };
-      const res = await fetch("/api/admin/matches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-      setMsg(res.ok ? "تم حفظ المباراة." : "فشل الحفظ.");
-      if (res.ok) await loadAll(false);
+      const r=await fetch("/api/admin/matches",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+      setMsg(r.ok?"تم حفظ المباراة.":"فشل الحفظ.");
+      if(r.ok) await loadAll(false);
     }
 
-    async function deleteMatch(bucket, id) {
-      const res = await fetch("/api/admin/matches/" + encodeURIComponent(id) + "?bucket=" + encodeURIComponent(bucket), { method: "DELETE" });
-      setMsg(res.ok ? "تم الحذف." : "فشل الحذف.");
-      if (res.ok) await loadAll(false);
+    async function deleteMatch(bucket,id){
+      const r=await fetch("/api/admin/matches/"+encodeURIComponent(id)+"?bucket="+encodeURIComponent(bucket),{method:"DELETE"});
+      setMsg(r.ok?"تم الحذف.":"فشل الحذف.");
+      if(r.ok) await loadAll(false);
     }
 
-    async function addNews() {
-      const payload = {
-        id: "n-" + Date.now(),
-        title: document.getElementById("n-title").value.trim(),
-        tag: document.getElementById("n-tag").value.trim() || "أخبار",
-        summary: document.getElementById("n-summary").value.trim()
-      };
-      const res = await fetch("/api/admin/news", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-      setMsg(res.ok ? "تم نشر الخبر." : "فشل النشر.");
-      if (res.ok) await loadAll(false);
+    async function addNews(){
+      const payload={id:"n-"+Date.now(),title:document.getElementById("n-title").value.trim(),tag:document.getElementById("n-tag").value.trim()||"أخبار",summary:document.getElementById("n-summary").value.trim()};
+      const r=await fetch("/api/admin/news",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+      setMsg(r.ok?"تم نشر الخبر.":"فشل النشر.");
+      if(r.ok) await loadAll(false);
     }
 
-    async function upsertStanding() {
-      const payload = {
-        league: document.getElementById("s-league").value.trim() || "الدوري الإنجليزي الممتاز",
-        pos: Number(document.getElementById("s-pos").value || 1),
-        team: document.getElementById("s-team").value.trim(),
-        played: Number(document.getElementById("s-played").value || 0),
-        pts: Number(document.getElementById("s-pts").value || 0)
-      };
-      const res = await fetch("/api/admin/standings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
-      setMsg(res.ok ? "تم تحديث الترتيب." : "فشل التحديث.");
-      if (res.ok) await loadAll(false);
+    async function upsertStanding(){
+      const payload={league:document.getElementById("s-league").value.trim()||"الدوري الإنجليزي الممتاز",pos:Number(document.getElementById("s-pos").value||1),team:document.getElementById("s-team").value.trim(),played:Number(document.getElementById("s-played").value||0),pts:Number(document.getElementById("s-pts").value||0)};
+      const r=await fetch("/api/admin/standings",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)});
+      setMsg(r.ok?"تم تحديث الترتيب.":"فشل التحديث.");
+      if(r.ok) await loadAll(false);
     }
 
-    async function addAdmin() {
-      const email = document.getElementById("admin-email").value.trim().toLowerCase();
-      const res = await fetch("/api/admin/admins", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
-      const out = await res.json().catch(() => ({}));
-      setMsg(res.ok ? "تمت الإضافة." : (out.error || "للمالك فقط."));
-      if (res.ok) await loadAll(false);
+    async function addAdmin(){
+      const email=document.getElementById("admin-email").value.trim().toLowerCase();
+      const r=await fetch("/api/admin/admins",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email})});
+      const out=await r.json().catch(()=>({}));
+      setMsg(r.ok?"تمت الإضافة.":"للمالك فقط.");
+      if(r.ok) await loadAll(false);
     }
 
-    async function removeAdmin(email) {
-      const res = await fetch("/api/admin/admins?email=" + encodeURIComponent(email), { method: "DELETE" });
-      const out = await res.json().catch(() => ({}));
-      setMsg(res.ok ? "تمت الإزالة." : (out.error || "للمالك فقط."));
-      if (res.ok) await loadAll(false);
+    async function removeAdmin(email){
+      const r=await fetch("/api/admin/admins?email="+encodeURIComponent(email),{method:"DELETE"});
+      const out=await r.json().catch(()=>({}));
+      setMsg(r.ok?"تمت الإزالة.":"للمالك فقط.");
+      if(r.ok) await loadAll(false);
     }
 
-    async function resetSeed() {
-      const res = await fetch("/api/admin/reset", { method: "POST" });
-      setMsg(res.ok ? "تمت الاستعادة." : "فشل.");
-      if (res.ok) await loadAll(false);
+    async function saveRawJson(){
+      try{
+        const parsed=JSON.parse(document.getElementById("admin-json").value);
+        const r=await fetch("/api/admin/data",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(parsed)});
+        const out=await r.json().catch(()=>({}));
+        setMsg(r.ok?"تم حفظ JSON في KORA_KV.":"فشل الحفظ.");
+        if(r.ok) await loadAll(false);
+      }catch{
+        setMsg("صيغة JSON غير صحيحة.");
+      }
     }
 
+    async function resetSeed(){
+      const r=await fetch("/api/admin/reset",{method:"POST"});
+      setMsg(r.ok?"تمت الاستعادة.":"فشل.");
+      if(r.ok) await loadAll(false);
+    }
+
+    render();
     loadAll(false);
-    setInterval(function() { loadAll(false); }, 60000);
+    setInterval(function(){ loadAll(false); }, 60000);
   </script>
 </body>
 </html>`;
@@ -548,9 +634,23 @@ export default {
       return json({ admins: data.admins, updatedAt: data.updatedAt, callerEmail, ownerEmail });
     }
 
+    if (url.pathname === "/api/admin/data" && request.method === "PUT") {
+      const body = await request.json();
+      const next = {
+        ...data,
+        todayMatches: Array.isArray(body.todayMatches) ? sanitizeMatchList(body.todayMatches) : data.todayMatches,
+        tomorrowMatches: Array.isArray(body.tomorrowMatches) ? sanitizeMatchList(body.tomorrowMatches) : data.tomorrowMatches,
+        results: Array.isArray(body.results) ? sanitizeMatchList(body.results) : data.results,
+        news: Array.isArray(body.news) ? body.news : data.news,
+        standings: Array.isArray(body.standings) ? body.standings : data.standings
+      };
+      await saveData(env, next);
+      return json({ ok: true });
+    }
+
     if (url.pathname === "/api/admin/matches" && request.method === "POST") {
       const body = await request.json();
-      const bucket = ["todayMatches", "tomorrowMatches", "results"].includes(body.bucket) ? body.bucket : "todayMatches";
+      const bucket = BUCKETS.includes(body.bucket) ? body.bucket : "todayMatches";
       const item = {
         id: String(body.id || ("m-" + Date.now())),
         league: String(body.league || "الدوري الإنجليزي الممتاز"),
@@ -569,7 +669,7 @@ export default {
 
     if (url.pathname.startsWith("/api/admin/matches/") && request.method === "DELETE") {
       const id = decodeURIComponent(url.pathname.split("/").pop() || "");
-      const bucket = ["todayMatches", "tomorrowMatches", "results"].includes(url.searchParams.get("bucket"))
+      const bucket = BUCKETS.includes(url.searchParams.get("bucket"))
         ? url.searchParams.get("bucket")
         : "todayMatches";
       data[bucket] = data[bucket].filter(m => m.id !== id);
