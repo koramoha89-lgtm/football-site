@@ -12,7 +12,7 @@
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--txt); }
     header { position:sticky; top:0; z-index:10; background:#0f172a; border-bottom:1px solid var(--line); padding:12px 16px; }
-    .wrap { max-width:1060px; margin:0 auto; }
+    .wrap { max-width:1080px; margin:0 auto; }
     .nav { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
     .btns { display:flex; gap:8px; flex-wrap:wrap; }
     button, input, select, textarea { font-family:inherit; border-radius:8px; border:1px solid var(--line); padding:9px 12px; color:var(--txt); background:var(--card); }
@@ -32,7 +32,7 @@
     .news-img { width:100%; height:160px; object-fit:cover; border-radius:8px; background:#0b1120; }
     .player { width:100%; min-height:300px; border:1px solid var(--line); border-radius:12px; background:#000; margin-top:10px; }
     table { width:100%; border-collapse:collapse; margin-top:12px; background:var(--card); border-radius:10px; overflow:hidden; }
-    th, td { padding:10px; border-bottom:1px solid var(--line); text-align:right; }
+    th, td { padding:10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
     .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; padding:16px; z-index:30; }
     .modal-bg.hidden { display:none; }
     .modal { max-width:660px; width:100%; max-height:86vh; overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
@@ -43,10 +43,10 @@
     <div class="wrap nav">
       <strong>⚽ عالم الكرة</strong>
       <div class="btns">
-        <button class="active" data-tab="matches">المباريات</button>
-        <button data-tab="news">الأخبار</button>
-        <button data-tab="leagues">الدوريات الكبرى</button>
-        <button data-tab="admin">إضافة محتوى</button>
+        <button type="button" class="active" data-tab="matches">المباريات</button>
+        <button type="button" data-tab="news">الأخبار</button>
+        <button type="button" data-tab="leagues">الدوريات الكبرى</button>
+        <button type="button" data-tab="admin">إضافة محتوى</button>
       </div>
     </div>
   </header>
@@ -75,7 +75,7 @@
       <div id="playerBox" class="hidden" style="margin-top:18px">
         <div class="row" style="justify-content:space-between">
           <strong id="playerTitle">متابعة المباراة</strong>
-          <button id="closePlayer">إغلاق</button>
+          <button type="button" id="closePlayer">إغلاق</button>
         </div>
         <iframe id="playerFrame" class="player" allowfullscreen referrerpolicy="no-referrer"></iframe>
       </div>
@@ -186,9 +186,9 @@
   </div>
 
   <script>
-    const M_KEY = "kora_matches_v5";
-    const N_KEY = "kora_news_v5";
-    const L_KEY = "kora_leagues_v5";
+    const M_KEY = "kora_matches_v6";
+    const N_KEY = "kora_news_v6";
+    const L_KEY = "kora_leagues_v6";
     const cloneData = (d) => JSON.parse(JSON.stringify(d));
     const safeUrl = (u) => /^https:\/\//i.test((u || "").trim()) ? u.trim() : "";
 
@@ -203,11 +203,127 @@
     ];
 
     const defaultLeagues = {
-      epl: { name:"الإنجليزي", teams:[{name:"ليفربول",played:16,pts:39,gf:37,ga:16,gd:21},{name:"أرسنال",played:16,pts:33,gf:32,ga:15,gd:17}] },
-      laliga: { name:"الإسباني", teams:[{name:"برشلونة",played:17,pts:38,gf:48,ga:19,gd:29},{name:"ريال مدريد",played:16,pts:36,gf:34,ga:14,gd:20}] },
-      seriea: { name:"الإيطالي", teams:[{name:"أتالانتا",played:16,pts:37,gf:42,ga:19,gd:23},{name:"نابولي",played:16,pts:35,gf:26,ga:12,gd:14}] },
-      bundesliga: { name:"الألماني", teams:[{name:"بايرن ميونخ",played:15,pts:36,gf:47,ga:13,gd:34},{name:"ليفركوزن",played:15,pts:32,gf:37,ga:20,gd:17}] },
-      ligue1: { name:"الفرنسي", teams:[{name:"باريس سان جيرمان",played:15,pts:37,gf:40,ga:14,gd:26},{name:"مارسيليا",played:15,pts:30,gf:33,ga:19,gd:14}] }
+      epl: {
+        name:"الإنجليزي",
+        teams:[
+          { name:"نادي أرسنال", played:15, pts:34, gf:25, ga:12, gd:13 },
+          { name:"مانشستر سيتي", played:16, pts:31, gf:32, ga:21, gd:11 },
+          { name:"برايتون أند هوف ألبيون", played:15, pts:27, gf:28, ga:11, gd:17 },
+          { name:"نادي ليفربول", played:16, pts:29, gf:23, ga:16, gd:7 },
+          { name:"ليدز يونايتد", played:16, pts:27, gf:22, ga:12, gd:10 },
+          { name:"نادي برينتفورد", played:16, pts:25, gf:29, ga:17, gd:12 },
+          { name:"نيوكاسل يونايتد", played:16, pts:25, gf:25, ga:21, gd:4 },
+          { name:"هال سيتي", played:16, pts:24, gf:22, ga:16, gd:6 },
+          { name:"نادي تشيلسي", played:15, pts:23, gf:30, ga:27, gd:3 },
+          { name:"نادي بورنموث لكرة القدم", played:16, pts:23, gf:22, ga:22, gd:0 },
+          { name:"أستون فيلا", played:15, pts:22, gf:27, ga:23, gd:4 },
+          { name:"توتنهام هوتسبير", played:16, pts:20, gf:17, ga:17, gd:0 },
+          { name:"نوتينغهام فورست", played:15, pts:15, gf:15, ga:20, gd:-5 },
+          { name:"نادي إيفرتون", played:15, pts:18, gf:17, ga:21, gd:-4 },
+          { name:"كوفنتري سيتي", played:16, pts:16, gf:17, ga:34, gd:-17 },
+          { name:"كريستال بالاس", played:15, pts:11, gf:20, ga:36, gd:-16 },
+          { name:"نادي فولهام", played:16, pts:13, gf:15, ga:23, gd:-8 },
+          { name:"نادي سندرلاند", played:15, pts:13, gf:12, ga:23, gd:-11 },
+          { name:"إيبسويتش تاون", played:15, pts:12, gf:18, ga:31, gd:-13 },
+          { name:"مانشستر يونايتد", played:15, pts:11, gf:19, ga:32, gd:-13 }
+        ]
+      },
+      laliga: {
+        name:"الإسباني",
+        teams:[
+          { name:"نادي برشلونة", played:18, pts:51, gf:71, ga:18, gd:53 },
+          { name:"ريال مدريد", played:17, pts:40, gf:44, ga:14, gd:30 },
+          { name:"أتلتيكو مدريد", played:17, pts:35, gf:37, ga:22, gd:15 },
+          { name:"ريال بيتيس", played:16, pts:31, gf:28, ga:23, gd:5 },
+          { name:"نادي إشبيلية", played:17, pts:29, gf:32, ga:23, gd:9 },
+          { name:"نادي فياريال", played:17, pts:27, gf:29, ga:21, gd:8 },
+          { name:"ريال سوسيداد", played:18, pts:25, gf:28, ga:37, gd:-9 },
+          { name:"أثلتيك بلباو", played:16, pts:24, gf:26, ga:17, gd:9 },
+          { name:"إسبانيول", played:17, pts:21, gf:19, ga:17, gd:2 },
+          { name:"ديبورتيفو ألافيس", played:16, pts:21, gf:25, ga:24, gd:1 },
+          { name:"رايو فايكانو", played:17, pts:21, gf:21, ga:32, gd:-11 },
+          { name:"راسينغ سانتاندير", played:17, pts:21, gf:25, ga:40, gd:-15 },
+          { name:"ديبورتيفو لاكورونيا", played:16, pts:19, gf:20, ga:24, gd:-4 },
+          { name:"أوساسونا", played:17, pts:19, gf:17, ga:32, gd:-15 },
+          { name:"نادي فالنسيا", played:17, pts:17, gf:15, ga:25, gd:-10 },
+          { name:"سيلتا فيغو", played:16, pts:14, gf:14, ga:19, gd:-5 },
+          { name:"نادي ليفانتي", played:16, pts:13, gf:22, ga:30, gd:-8 },
+          { name:"نادي خيتافي", played:16, pts:13, gf:8, ga:26, gd:-18 },
+          { name:"نادي إلتشي", played:16, pts:12, gf:17, ga:26, gd:-9 },
+          { name:"نادي مالقة", played:17, pts:5, gf:15, ga:43, gd:-28 }
+        ]
+      },
+      seriea: {
+        name:"الإيطالي",
+        teams:[
+          { name:"نادي لاتسيو", played:16, pts:42, gf:40, ga:15, gd:25 },
+          { name:"إنتر ميلان", played:16, pts:37, gf:48, ga:25, gd:23 },
+          { name:"إيه سي ميلان", played:16, pts:35, gf:32, ga:16, gd:16 },
+          { name:"نادي روما", played:16, pts:33, gf:41, ga:17, gd:24 },
+          { name:"كومو 1907", played:16, pts:33, gf:26, ga:14, gd:12 },
+          { name:"يوفنتوس", played:16, pts:27, gf:27, ga:17, gd:10 },
+          { name:"فروزينوني كالتشيو", played:16, pts:27, gf:37, ga:32, gd:5 },
+          { name:"نادي بولونيا", played:16, pts:25, gf:22, ga:18, gd:4 },
+          { name:"أتالانتا", played:15, pts:22, gf:28, ga:27, gd:1 },
+          { name:"نادي نابولي", played:15, pts:20, gf:20, ga:16, gd:4 },
+          { name:"نادي تورينو", played:15, pts:16, gf:21, ga:25, gd:-4 },
+          { name:"نادي مونزا", played:15, pts:16, gf:24, ga:30, gd:-6 },
+          { name:"نادي جنوة", played:15, pts:17, gf:15, ga:25, gd:-10 },
+          { name:"نادي كلياري", played:15, pts:17, gf:11, ga:21, gd:-10 },
+          { name:"نادي ساسولو", played:16, pts:15, gf:22, ga:34, gd:-12 },
+          { name:"نادي ليتشه", played:16, pts:13, gf:15, ga:33, gd:-18 },
+          { name:"فيورنتينا", played:16, pts:12, gf:21, ga:34, gd:-13 },
+          { name:"نادي فينيزيا", played:15, pts:11, gf:10, ga:26, gd:-16 },
+          { name:"بارما كالتشيو 1913", played:16, pts:11, gf:12, ga:30, gd:-18 },
+          { name:"نادي أودينيزي", played:15, pts:9, gf:16, ga:33, gd:-17 }
+        ]
+      },
+      bundesliga: {
+        name:"الألماني",
+        teams:[
+          { name:"باير 04 ليفركوزن", played:14, pts:31, gf:36, ga:20, gd:16 },
+          { name:"نادي فرايبورغ", played:13, pts:27, gf:28, ga:14, gd:14 },
+          { name:"بوروسيا دورتموند", played:14, pts:30, gf:23, ga:13, gd:10 },
+          { name:"نادي بايرن ميونيخ", played:14, pts:29, gf:34, ga:13, gd:21 },
+          { name:"نادى ار بي ليبزيج", played:14, pts:25, gf:38, ga:23, gd:15 },
+          { name:"نادي أوغسبورغ لكرة القدم", played:14, pts:21, gf:34, ga:27, gd:7 },
+          { name:"إس في إلفيرسبيرج", played:14, pts:20, gf:27, ga:28, gd:-1 },
+          { name:"آينتراخت فرانكفورت", played:14, pts:20, gf:23, ga:29, gd:-6 },
+          { name:"فيردر بريمن", played:14, pts:19, gf:25, ga:25, gd:0 },
+          { name:"نادي كولن", played:14, pts:17, gf:22, ga:20, gd:2 },
+          { name:"ماينتس 05", played:14, pts:17, gf:27, ga:30, gd:-3 },
+          { name:"نادي شتوتغارت", played:13, pts:17, gf:21, ga:23, gd:-2 },
+          { name:"نادي هامبورغ", played:14, pts:17, gf:14, ga:29, gd:-15 },
+          { name:"نادي هوفنهايم", played:13, pts:16, gf:20, ga:24, gd:-4 },
+          { name:"نادي بادربورن 07", played:14, pts:13, gf:19, ga:24, gd:-5 },
+          { name:"شالكه 04", played:13, pts:10, gf:9, ga:21, gd:-12 },
+          { name:"نادي يونيون برلين", played:13, pts:7, gf:11, ga:32, gd:-21 },
+          { name:"بوروسيا مونشنغلادباخ", played:13, pts:6, gf:18, ga:34, gd:-16 }
+        ]
+      },
+      ligue1: {
+        name:"الفرنسي",
+        teams:[
+          { name:"باريس سان جيرمان", played:14, pts:35, gf:31, ga:12, gd:19 },
+          { name:"أولمبيك مرسيليا", played:14, pts:26, gf:29, ga:18, gd:11 },
+          { name:"باريس إف سي", played:14, pts:24, gf:21, ga:13, gd:8 },
+          { name:"أولمبيك ليون", played:14, pts:23, gf:20, ga:15, gd:5 },
+          { name:"نادي موناكو", played:14, pts:23, gf:21, ga:18, gd:3 },
+          { name:"ستاد رين", played:14, pts:23, gf:32, ga:30, gd:2 },
+          { name:"نادي ليل", played:14, pts:22, gf:16, ga:13, gd:3 },
+          { name:"نادي لوريون", played:14, pts:22, gf:14, ga:11, gd:3 },
+          { name:"ستاد بريست 29", played:14, pts:21, gf:23, ga:17, gd:6 },
+          { name:"نادي لانس", played:14, pts:20, gf:25, ga:20, gd:5 },
+          { name:"نادي نيس", played:14, pts:20, gf:22, ga:19, gd:3 },
+          { name:"نادي تولوز", played:14, pts:18, gf:20, ga:20, gd:0 },
+          { name:"نادي لومان", played:14, pts:15, gf:17, ga:24, gd:-7 },
+          { name:"نادي تروا", played:14, pts:14, gf:13, ga:24, gd:-11 },
+          { name:"نادي ستراسبورغ", played:14, pts:13, gf:21, ga:27, gd:-6 },
+          { name:"نادي أوكسير", played:14, pts:13, gf:16, ga:29, gd:-13 },
+          { name:"نادي أنجيه", played:14, pts:11, gf:13, ga:30, gd:-17 },
+          { name:"نادي لوهافر", played:14, pts:8, gf:14, ga:28, gd:-14 }
+        ]
+      }
     };
 
     let activeLeague = "epl";
@@ -434,3 +550,4 @@
   </script>
 </body>
 </html>
+
