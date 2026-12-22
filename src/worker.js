@@ -716,19 +716,10 @@ function renderSiteHtml(data, auth) {
       \`).join("");
     }
 
-    function renderStandings(st) {
+    function renderStandingsCards(st) {
       const leagues = Object.keys(st || {});
-      const filterBar = \`
-        <div class="card row">
-          <strong>اختر البطولة:</strong>
-          <select id="league-filter">
-            <option value="ALL" \${selectedLeague === "ALL" ? "selected" : ""}>كل البطولات</option>
-            \${leagues.map((lg) => \`<option value="\${esc(lg)}" \${selectedLeague === lg ? "selected" : ""}>\${esc(lg)}</option>\`).join("")}
-          </select>
-        </div>
-      \`;
       const visibleLeagues = selectedLeague === "ALL" ? leagues : leagues.filter((lg) => lg === selectedLeague);
-      const cards = visibleLeagues.map((lg) => {
+      return visibleLeagues.map((lg) => {
         const rows = st[lg] || [];
         return \`
           <div class="card">
@@ -757,7 +748,20 @@ function renderSiteHtml(data, auth) {
           </div>
         \`;
       }).join("");
-      return filterBar + cards;
+    }
+
+    function renderStandings(st) {
+      const leagues = Object.keys(st || {});
+      const filterBar = \`
+        <div class="card row">
+          <strong>اختر البطولة:</strong>
+          <select id="league-filter">
+            <option value="ALL" \${selectedLeague === "ALL" ? "selected" : ""}>كل البطولات</option>
+            \${leagues.map((lg) => \`<option value="\${esc(lg)}" \${selectedLeague === lg ? "selected" : ""}>\${esc(lg)}</option>\`).join("")}
+          </select>
+        </div>
+      \`;
+      return \`\${filterBar}<div id="standings-cards">\${renderStandingsCards(st)}</div>\`;
     }
 
     function renderAdminItems() {
@@ -790,6 +794,43 @@ function renderSiteHtml(data, auth) {
         : '<div class="meta">لا يوجد مشرفون إضافيون.</div>';
     }
 
+    function syncSectionFields() {
+      const sec = document.getElementById("section-select")?.value || "today";
+      const isNews = sec === "news";
+      const isResults = sec === "results";
+
+      const leagueEl = document.getElementById("league-select");
+      const homeEl = document.getElementById("home-input");
+      const awayEl = document.getElementById("away-input");
+      const extraEl = document.getElementById("extra-input");
+      const statusEl = document.getElementById("status-input");
+      const streamUrlEl = document.getElementById("stream-url-input");
+      const streamLabelEl = document.getElementById("stream-label-input");
+
+      if (leagueEl) {
+        leagueEl.placeholder = isNews
+          ? "مصدر الخبر (مثال: التحرير أو اسم البطولة)"
+          : "اكتب اسم البطولة (مثال: دوري أبطال أوروبا)";
+      }
+      if (homeEl) {
+        homeEl.placeholder = isNews ? "عنوان الخبر" : "الفريق الأول";
+      }
+      if (awayEl) {
+        awayEl.style.display = isNews ? "none" : "";
+        awayEl.required = !isNews;
+      }
+      if (extraEl) {
+        extraEl.placeholder = isNews
+          ? "الوقت (مثال: الآن)"
+          : isResults
+            ? "النتيجة (مثال: 2 - 1)"
+            : "التوقيت (مثال: 20:00)";
+      }
+      if (statusEl) statusEl.style.display = isNews ? "none" : "";
+      if (streamUrlEl) streamUrlEl.style.display = isNews ? "none" : "";
+      if (streamLabelEl) streamLabelEl.style.display = isNews ? "none" : "";
+    }
+
     function resetItemForm() {
       const form = document.getElementById("item-form");
       if (!form) return;
@@ -800,6 +841,7 @@ function renderSiteHtml(data, auth) {
       document.getElementById("form-title").textContent = "نشر / تعديل مباراة أو خبر أو رابط بث";
       document.getElementById("submit-item-btn").textContent = "نشر";
       document.getElementById("cancel-edit-btn").style.display = "none";
+      syncSectionFields();
     }
 
     function render() {
@@ -817,10 +859,6 @@ function renderSiteHtml(data, auth) {
       document.getElementById("panel-results").innerHTML = renderMatches("results", state.results);
       document.getElementById("panel-news").innerHTML = renderNews(state.news);
       document.getElementById("panel-standings").innerHTML = renderStandings(state.standings);
-      document.getElementById("league-filter")?.addEventListener("change", (e) => {
-        selectedLeague = e.target.value;
-        document.getElementById("panel-standings").innerHTML = renderStandings(state.standings);
-      });
       renderAdminItems();
       renderAdmins();
       renderAds();
@@ -832,7 +870,17 @@ function renderSiteHtml(data, auth) {
     }
 
     document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.getElementById("panel-standings")?.addEventListener("change", (e) => {
+      if (e.target?.id !== "league-filter") return;
+      selectedLeague = e.target.value;
+      const cardsBox = document.getElementById("standings-cards");
+      if (cardsBox) cardsBox.innerHTML = renderStandingsCards(state.standings);
+      else document.getElementById("panel-standings").innerHTML = renderStandings(state.standings);
+    });
+    document.getElementById("section-select")?.addEventListener("change", syncSectionFields);
+
     render();
+    syncSectionFields();
     if (IS_ADMIN) switchTab("admin");
 
     document.getElementById("cancel-edit-btn")?.addEventListener("click", resetItemForm);
@@ -947,6 +995,7 @@ function renderSiteHtml(data, auth) {
         document.getElementById("form-title").textContent = "تعديل العنصر";
         document.getElementById("submit-item-btn").textContent = "حفظ التعديل";
         document.getElementById("cancel-edit-btn").style.display = "inline-block";
+        syncSectionFields();
         return;
       }
       const delBtn = e.target.closest("[data-del]");
