@@ -1,6 +1,7 @@
 const KV_KEY = "KORA_SITE_DATA_V6";
 const COOKIE_NAME = "kora_admin_session";
 const FD_BASE = "https://api.football-data.org/v4";
+const CF_ANALYTICS_TOKEN = "96a4cd7b256d41d88e6b1af851aa9a22";
 
 const LEAGUES = [
   { name: "الدوري الإنجليزي", code: "PL" },
@@ -496,6 +497,9 @@ function renderSiteHtml(data, auth) {
   const adScriptTag = data?.ads?.enabled && adClient
     ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adClient)}" crossorigin="anonymous"></script>`
     : "";
+  const cfAnalyticsTag = CF_ANALYTICS_TOKEN
+    ? `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "${CF_ANALYTICS_TOKEN}"}'></script><!-- End Cloudflare Web Analytics -->`
+    : "";
 
   const adminSection = isAdmin ? `
     <section id="panel-admin" class="panel">
@@ -578,6 +582,7 @@ function renderSiteHtml(data, auth) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>عالم الكرة</title>
   ${adScriptTag}
+  ${cfAnalyticsTag}
   <style>
     body { margin:0; font-family:system-ui,sans-serif; background:#0b1220; color:#f8fafc; }
     header { background:#060a14; border-bottom:1px solid #283856; position:sticky; top:0; z-index:10; }
