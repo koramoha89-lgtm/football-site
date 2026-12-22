@@ -356,6 +356,7 @@ function renderSiteHtml(data, auth) {
           <input id="stream-label-input" placeholder="نص الزر (مثال: بث مباشر)" />
           <button class="btn" id="submit-item-btn" type="submit">نشر</button>
         </form>
+        <div id="msg" class="meta" style="margin-top:10px;"></div>
       </div>
 
       <div class="card">
@@ -396,7 +397,6 @@ function renderSiteHtml(data, auth) {
           <button type="button" class="secondary" id="sync-btn">مزامنة الآن</button>
           <button type="button" class="danger" id="reset-btn">إعادة ضبط البيانات</button>
         </div>
-        <div id="msg" class="meta" style="margin-top:10px;"></div>
       </div>
     </section>` : "";
 
@@ -418,6 +418,8 @@ function renderSiteHtml(data, auth) {
     .card { background:#152036; border:1px solid #283856; border-radius:12px; padding:14px; margin-bottom:12px; }
     .row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
     .meta { color:#94a3b8; font-size:0.85rem; }
+    .err-text { color:#fca5a5; font-weight:700; }
+    .ok-text { color:#86efac; font-weight:700; }
     .live-btn { background:#dc2626; color:#fff; text-decoration:none; padding:7px 12px; border-radius:8px; font-weight:700; }
     .grid { display:grid; gap:10px; }
     input, select, button.btn, button.secondary { padding:10px; border-radius:8px; border:1px solid #283856; background:#0b1220; color:#f8fafc; }
@@ -469,9 +471,21 @@ function renderSiteHtml(data, auth) {
       return d.toLocaleString("ar-MA", { dateStyle: "short", timeStyle: "short" });
     }
 
-    function setMsg(text) {
+    function setMsg(text, isErr = false) {
       const el = document.getElementById("msg");
-      if (el) el.textContent = text;
+      if (!el) return;
+      el.className = "meta " + (isErr ? "err-text" : "ok-text");
+      el.textContent = text;
+    }
+
+    async function apiJson(url, opts) {
+      const res = await fetch(url, { credentials: "same-origin", ...opts });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const reason = payload.error || res.statusText || "فشل الطلب";
+        throw new Error(\`(\${res.status}) \${reason}\`);
+      }
+      return payload;
     }
 
     function renderMatches(sec, list) {
@@ -620,11 +634,12 @@ function renderSiteHtml(data, auth) {
       const delBtn = e.target.closest("[data-del]");
       if (delBtn && IS_ADMIN) {
         const [section, id] = delBtn.dataset.del.split("|");
-        const res = await fetch(\`/api/items/\${encodeURIComponent(id)}?section=\${encodeURIComponent(section)}\`, { method: "DELETE" });
-        if (res.ok) {
-          state = await res.json();
+        try {
+          state = await apiJson(\`/api/items/\${encodeURIComponent(id)}?section=\${encodeURIComponent(section)}\`, { method: "DELETE" });
           render();
           setMsg("تم الحذف.");
+        } catch (err) {
+          setMsg(err.message, true);
         }
         return;
       }
@@ -632,11 +647,12 @@ function renderSiteHtml(data, auth) {
       const delAdminBtn = e.target.closest("[data-del-admin]");
       if (delAdminBtn && IS_ADMIN) {
         const email = delAdminBtn.dataset.delAdmin;
-        const res = await fetch(\`/api/admins?email=\${encodeURIComponent(email)}\`, { method: "DELETE" });
-        if (res.ok) {
-          state = await res.json();
+        try {
+          state = await apiJson(\`/api/admins?email=\${encodeURIComponent(email)}\`, { method: "DELETE" });
           render();
           setMsg("تمت إزالة المشرف.");
+        } catch (err) {
+          setMsg(err.message, true);
         }
       }
     });
@@ -669,75 +685,79 @@ function renderSiteHtml(data, auth) {
             streamLabel: streamLabel || "بث مباشر"
           };
 
-      const method = editId ? "PUT" : "POST";
-      const res = await fetch("/api/items", {
-        method,
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ section, origSection: origSection || section, item })
-      });
-      if (res.ok) {
-        state = await res.json();
+      try {
+        state = await apiJson("/api/items", {
+          method: editId ? "PUT" : "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ section, origSection: origSection || section, item })
+        });
         resetForm();
         render();
         setMsg(editId ? "تم حفظ التعديل." : "تم النشر بنجاح.");
+      } catch (err) {
+        setMsg(err.message, true);
       }
     });
 
     document.getElementById("standing-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const res = await fetch("/api/standings", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          league: document.getElementById("st-league").value,
-          row: {
-            pos: Number(document.getElementById("st-pos").value),
-            team: document.getElementById("st-team").value.trim(),
-            played: Number(document.getElementById("st-played").value),
-            pts: Number(document.getElementById("st-pts").value)
-          }
-        })
-      });
-      if (res.ok) {
-        state = await res.json();
+      try {
+        state = await apiJson("/api/standings", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            league: document.getElementById("st-league").value,
+            row: {
+              pos: Number(document.getElementById("st-pos").value),
+              team: document.getElementById("st-team").value.trim(),
+              played: Number(document.getElementById("st-played").value),
+              pts: Number(document.getElementById("st-pts").value)
+            }
+          })
+        });
         e.target.reset();
         render();
         setMsg("تم تحديث الترتيب.");
+      } catch (err) {
+        setMsg(err.message, true);
       }
     });
 
     document.getElementById("admin-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const email = document.getElementById("admin-email-input").value.trim();
-      const res = await fetch("/api/admins", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email })
-      });
-      if (res.ok) {
-        state = await res.json();
+      try {
+        state = await apiJson("/api/admins", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email })
+        });
         e.target.reset();
         render();
         setMsg("تمت إضافة المشرف.");
+      } catch (err) {
+        setMsg(err.message, true);
       }
     });
 
     document.getElementById("sync-btn")?.addEventListener("click", async () => {
-      const res = await fetch("/api/sync", { method: "POST" });
-      if (res.ok) {
-        state = await res.json();
+      try {
+        state = await apiJson("/api/sync", { method: "POST" });
         render();
         setMsg("تمت المزامنة.");
+      } catch (err) {
+        setMsg(err.message, true);
       }
     });
 
     document.getElementById("reset-btn")?.addEventListener("click", async () => {
-      const res = await fetch("/api/reset", { method: "POST" });
-      if (res.ok) {
-        state = await res.json();
+      try {
+        state = await apiJson("/api/reset", { method: "POST" });
         resetForm();
         render();
         setMsg("تمت إعادة الضبط.");
+      } catch (err) {
+        setMsg(err.message, true);
       }
     });
   </script>
