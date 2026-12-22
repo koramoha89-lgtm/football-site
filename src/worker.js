@@ -1,87 +1,46 @@
 const KV_KEY = "KORA_SITE_DATA_V5";
 const COOKIE_NAME = "kora_admin_session";
+const FD_BASE = "https://api.football-data.org/v4";
 
-const LEAGUES_5 = [
-  "الدوري الإنجليزي",
-  "الدوري الإسباني",
-  "الدوري الإيطالي",
-  "الدوري الألماني",
-  "الدوري الفرنسي"
+const LEAGUES = [
+  { name: "الدوري الإنجليزي", code: "PL" },
+  { name: "الدوري الإسباني", code: "PD" },
+  { name: "الدوري الإيطالي", code: "SA" },
+  { name: "الدوري الألماني", code: "BL1" },
+  { name: "الدوري الفرنسي", code: "FL1" }
 ];
 
+const LEAGUE_NAMES = LEAGUES.map((l) => l.name);
+
 const SEED_DATA = {
-  updatedAt: "2026-12-20T21:12:00.000Z",
+  updatedAt: "2026-12-22T00:00:00.000Z",
   lastSyncStatus: "بيانات أولية جاهزة",
   seeded: true,
   admins: [],
-  today: [
-    {
-      id: "t-epl-1",
-      league: "الدوري الإنجليزي",
-      home: "أرسنال",
-      away: "ليفربول",
-      time: "17:30 UTC",
-      status: "مجدولة",
-      streamUrl: "",
-      streamLabel: "بث مباشر",
-      manual: false
-    },
-    {
-      id: "t-laliga-1",
-      league: "الدوري الإسباني",
-      home: "ريال مدريد",
-      away: "برشلونة",
-      time: "20:00 UTC",
-      status: "مجدولة",
-      streamUrl: "",
-      streamLabel: "بث مباشر",
-      manual: false
+  ads: {
+    enabled: false,
+    client: "",
+    slots: {
+      top: "",
+      mid: "",
+      bottom: ""
     }
-  ],
-  tomorrow: [
-    {
-      id: "tm-seriea-1",
-      league: "الدوري الإيطالي",
-      home: "إنتر ميلان",
-      away: "ميلان",
-      time: "19:45 UTC",
-      status: "مجدولة",
-      streamUrl: "",
-      streamLabel: "بث مباشر",
-      manual: false
-    }
-  ],
-  results: [
-    {
-      id: "r-bundes-1",
-      league: "الدوري الألماني",
-      home: "بايرن ميونخ",
-      away: "دورتموند",
-      score: "3 - 1",
-      status: "انتهت",
-      streamUrl: "",
-      streamLabel: "ملخص",
-      manual: false
-    }
-  ],
+  },
+  today: [],
+  tomorrow: [],
+  results: [],
   news: [
     {
-      id: "n-ligue1-1",
-      title: "انطلاق جولة جديدة في الدوريات الأوروبية الخمسة الكبرى",
-      source: "الدوري الفرنسي",
+      id: "n-welcome-1",
+      title: "مرحباً بكم في عالم الكرة — تغطية شاملة للدوريات الأوروبية الخمسة الكبرى",
+      source: "التحرير",
       time: "اليوم",
-      manual: false
+      manual: true
     }
   ],
   standings: {
-    "الدوري الإنجليزي": [
-      { pos: 1, team: "أرسنال", played: 16, pts: 39 },
-      { pos: 2, team: "ليفربول", played: 16, pts: 37 }
-    ],
-    "الدوري الإسباني": [
-      { pos: 1, team: "ريال مدريد", played: 17, pts: 41 },
-      { pos: 2, team: "برشلونة", played: 17, pts: 38 }
-    ],
+    "الدوري الإنجليزي": [],
+    "الدوري الإسباني": [],
     "الدوري الإيطالي": [],
     "الدوري الألماني": [],
     "الدوري الفرنسي": []
@@ -115,6 +74,16 @@ function normalizeUrl(raw) {
   } catch {
     return "";
   }
+}
+
+function sanitizeAdClient(raw) {
+  const v = String(raw || "").trim();
+  return /^ca-pub-\d{8,20}$/.test(v) ? v : "";
+}
+
+function sanitizeAdSlot(raw) {
+  const v = String(raw || "").trim();
+  return /^\d{5,20}$/.test(v) ? v : "";
 }
 
 function parseCookies(request) {
@@ -169,7 +138,6 @@ async function getAuthInfo(request, env) {
   const ownerEmail = String(env?.OWNER_EMAIL || "").trim().toLowerCase();
   const adminKey = String(env?.ADMIN_KEY || "").trim();
   const cookies = parseCookies(request);
-
   const token = cookies[COOKIE_NAME] || "";
   const keySessionValid = adminKey ? await verifySessionToken(adminKey, token) : false;
 
@@ -194,25 +162,30 @@ async function getAuthInfo(request, env) {
     authMode: keySessionValid ? "admin_key" : (cfEmail ? "cf_access" : "none"),
     ownerConfigured: Boolean(ownerEmail),
     adminKeyConfigured: Boolean(adminKey),
+    apiKeyConfigured: Boolean(String(env?.FOOTBALL_DATA_API_KEY || "").trim()),
     kvBound: Boolean(env?.KORA_KV)
   };
 }
 
-function normalizeDataShape(raw, fallback) {
+function normalizeDataShape(raw, fallback, env = null) {
+  const rawObj = raw && typeof raw === "object" ? raw : {};
   const standings = {};
-  for (const lg of LEAGUES_5) {
-    const rows = Array.isArray(raw?.standings?.[lg]) ? raw.standings[lg] : fallback.standings[lg] || [];
+  for (const lg of LEAGUE_NAMES) {
+    const rows = Array.isArray(rawObj?.standings?.[lg]) ? rawObj.standings[lg] : [];
     standings[lg] = rows;
   }
 
-  const rawObj = raw && typeof raw === "object" ? raw : {};
-  const hasAnyContent =
-    (Array.isArray(rawObj.today) && rawObj.today.length > 0) ||
-    (Array.isArray(rawObj.tomorrow) && rawObj.tomorrow.length > 0) ||
-    (Array.isArray(rawObj.results) && rawObj.results.length > 0) ||
-    (Array.isArray(rawObj.news) && rawObj.news.length > 0);
-
-  const shouldHydrateSeed = !rawObj.seeded && !hasAnyContent;
+  const envClient = sanitizeAdClient(env?.ADSENSE_CLIENT || "");
+  const rawAds = rawObj?.ads && typeof rawObj.ads === "object" ? rawObj.ads : {};
+  const ads = {
+    enabled: Boolean(rawAds.enabled),
+    client: sanitizeAdClient(rawAds.client) || envClient,
+    slots: {
+      top: sanitizeAdSlot(rawAds?.slots?.top),
+      mid: sanitizeAdSlot(rawAds?.slots?.mid),
+      bottom: sanitizeAdSlot(rawAds?.slots?.bottom)
+    }
+  };
 
   return {
     ...fallback,
@@ -221,26 +194,27 @@ function normalizeDataShape(raw, fallback) {
     updatedAt: rawObj.updatedAt || fallback.updatedAt,
     lastSyncStatus: rawObj.lastSyncStatus || fallback.lastSyncStatus,
     admins: Array.isArray(rawObj.admins) ? rawObj.admins : [],
-    today: shouldHydrateSeed ? fallback.today : (Array.isArray(rawObj.today) ? rawObj.today : []),
-    tomorrow: shouldHydrateSeed ? fallback.tomorrow : (Array.isArray(rawObj.tomorrow) ? rawObj.tomorrow : []),
-    results: shouldHydrateSeed ? fallback.results : (Array.isArray(rawObj.results) ? rawObj.results : []),
-    news: shouldHydrateSeed ? fallback.news : (Array.isArray(rawObj.news) ? rawObj.news : []),
+    ads,
+    today: Array.isArray(rawObj.today) ? rawObj.today : [],
+    tomorrow: Array.isArray(rawObj.tomorrow) ? rawObj.tomorrow : [],
+    results: Array.isArray(rawObj.results) ? rawObj.results : [],
+    news: Array.isArray(rawObj.news) ? rawObj.news : [],
     standings
   };
 }
 
 async function getSiteData(env) {
   const fallback = cloneSeed();
-  if (!env?.KORA_KV) return fallback;
+  if (!env?.KORA_KV) return normalizeDataShape(fallback, fallback, env);
   try {
     const raw = await env.KORA_KV.get(KV_KEY, { type: "json" });
-    const normalized = normalizeDataShape(raw, fallback);
-    if (!raw || typeof raw !== "object" || (!raw.seeded && !raw.today?.length && !raw.news?.length)) {
+    const normalized = normalizeDataShape(raw, fallback, env);
+    if (!raw || typeof raw !== "object") {
       await env.KORA_KV.put(KV_KEY, JSON.stringify(normalized));
     }
     return normalized;
   } catch {
-    return fallback;
+    return normalizeDataShape(fallback, fallback, env);
   }
 }
 
@@ -252,7 +226,8 @@ async function saveSiteData(env, data, statusText) {
       updatedAt: new Date().toISOString(),
       lastSyncStatus: statusText || data.lastSyncStatus || "محدث يدوياً"
     },
-    cloneSeed()
+    cloneSeed(),
+    env
   );
   if (env?.KORA_KV) {
     await env.KORA_KV.put(KV_KEY, JSON.stringify(payload));
@@ -260,22 +235,197 @@ async function saveSiteData(env, data, statusText) {
   return payload;
 }
 
-function mergePeriodicSync(current) {
-  const base = normalizeDataShape(current, cloneSeed());
-  const seed = cloneSeed();
-  const sections = ["today", "tomorrow", "results", "news"];
-  for (const sec of sections) {
-    const existing = Array.isArray(base[sec]) ? base[sec] : [];
-    const manualItems = existing.filter((x) => x && x.manual);
-    const seedItems = Array.isArray(seed[sec]) ? seed[sec] : [];
-    const mergedMap = new Map();
-    for (const item of manualItems) mergedMap.set(item.id, item);
-    for (const item of seedItems) {
-      if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
-    }
-    base[sec] = [...mergedMap.values()];
+function getDateStrInTz(offsetDays = 0, timeZone = "Africa/Casablanca") {
+  const now = new Date(Date.now() + offsetDays * 86400000);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(now);
+  const y = parts.find((p) => p.type === "year")?.value || "2026";
+  const m = parts.find((p) => p.type === "month")?.value || "01";
+  const d = parts.find((p) => p.type === "day")?.value || "01";
+  return `${y}-${m}-${d}`;
+}
+
+function formatMatchTime(utcIso, timeZone = "Africa/Casablanca") {
+  if (!utcIso) return "";
+  const d = new Date(utcIso);
+  if (Number.isNaN(d.getTime())) return utcIso;
+  return d.toLocaleTimeString("ar-MA", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+}
+
+function mapMatchStatus(status) {
+  switch (status) {
+    case "IN_PLAY":
+    case "PAUSED":
+      return "مباشر";
+    case "FINISHED":
+      return "انتهت";
+    case "POSTPONED":
+      return "مؤجلة";
+    case "CANCELLED":
+      return "ملغاة";
+    default:
+      return "مجدولة";
   }
-  return base;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchFootballData(path, apiKey) {
+  const headers = { Accept: "application/json" };
+  if (apiKey) headers["X-Auth-Token"] = apiKey;
+  const res = await fetch(`${FD_BASE}${path}`, { headers });
+  if (!res.ok) {
+    const bodyText = await res.text().catch(() => "");
+    throw new Error(`football-data ${res.status}: ${bodyText.slice(0, 120)}`);
+  }
+  return res.json();
+}
+
+function preserveManualStreams(existingList, apiList) {
+  const byId = new Map((existingList || []).map((x) => [String(x.id), x]));
+  const byPair = new Map(
+    (existingList || []).map((x) => [`${x.league}|${x.home}|${x.away}`, x])
+  );
+  const manualOnly = (existingList || []).filter((x) => x && x.manual && !String(x.id).startsWith("fd-"));
+
+  const mergedApi = (apiList || []).map((m) => {
+    const prev = byId.get(String(m.id)) || byPair.get(`${m.league}|${m.home}|${m.away}`);
+    return {
+      ...m,
+      streamUrl: prev?.streamUrl || m.streamUrl || "",
+      streamLabel: prev?.streamLabel || m.streamLabel || "بث مباشر"
+    };
+  });
+
+  const apiIds = new Set(mergedApi.map((x) => String(x.id)));
+  const extraManual = manualOnly.filter((x) => !apiIds.has(String(x.id)));
+  return [...extraManual, ...mergedApi];
+}
+
+async function runRealSync(current, env) {
+  const apiKey = String(env?.FOOTBALL_DATA_API_KEY || "").trim();
+  if (!apiKey) {
+    return {
+      data: current,
+      ok: false,
+      message: "أضف FOOTBALL_DATA_API_KEY في إعدادات الـ Worker لتفعيل المزامنة التلقائية الكاملة"
+    };
+  }
+
+  const todayDate = getDateStrInTz(0, "Africa/Casablanca");
+  const tomorrowDate = getDateStrInTz(1, "Africa/Casablanca");
+  const dateFrom = getDateStrInTz(-1, "Africa/Casablanca");
+
+  const next = normalizeDataShape(current, cloneSeed(), env);
+  const apiToday = [];
+  const apiTomorrow = [];
+  const apiResults = [];
+  const errors = [];
+
+  for (let i = 0; i < LEAGUES.length; i++) {
+    const lg = LEAGUES[i];
+    if (i > 0) await sleep(6500); // احترام حد 10 طلبات/دقيقة في الخطة المجانية
+
+    try {
+      const matchesJson = await fetchFootballData(
+        `/competitions/${lg.code}/matches?dateFrom=${dateFrom}&dateTo=${tomorrowDate}`,
+        apiKey
+      );
+      for (const m of (matchesJson?.matches || [])) {
+        const utcDate = m.utcDate || "";
+        const matchDay = utcDate
+          ? new Intl.DateTimeFormat("en-CA", {
+              timeZone: "Africa/Casablanca",
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit"
+            }).format(new Date(utcDate))
+          : "";
+        const home = m?.homeTeam?.shortName || m?.homeTeam?.name || "الفريق الأول";
+        const away = m?.awayTeam?.shortName || m?.awayTeam?.name || "الفريق الثاني";
+        const ftHome = m?.score?.fullTime?.home;
+        const ftAway = m?.score?.fullTime?.away;
+        const scoreStr =
+          typeof ftHome === "number" && typeof ftAway === "number"
+            ? `${ftHome} - ${ftAway}`
+            : "";
+        const row = {
+          id: `fd-${m.id}`,
+          league: lg.name,
+          home,
+          away,
+          time: formatMatchTime(utcDate, "Africa/Casablanca"),
+          score: scoreStr,
+          status: mapMatchStatus(m.status),
+          streamUrl: "",
+          streamLabel: "بث مباشر",
+          manual: false
+        };
+
+        if (m.status === "FINISHED") {
+          apiResults.push(row);
+        } else if (matchDay === tomorrowDate) {
+          apiTomorrow.push(row);
+        } else {
+          apiToday.push(row);
+        }
+      }
+    } catch (err) {
+      errors.push(`${lg.code} matches: ${err.message}`);
+    }
+
+    await sleep(6500);
+
+    try {
+      const stJson = await fetchFootballData(`/competitions/${lg.code}/standings`, apiKey);
+      const totalTable = (stJson?.standings || []).find((s) => s.type === "TOTAL") || stJson?.standings?.[0];
+      const rows = (totalTable?.table || []).map((r) => ({
+        pos: Number(r.position) || 0,
+        team: r?.team?.shortName || r?.team?.name || "",
+        played: Number(r.playedGames) || 0,
+        won: Number(r.won) || 0,
+        draw: Number(r.draw) || 0,
+        lost: Number(r.lost) || 0,
+        gf: Number(r.goalsFor) || 0,
+        ga: Number(r.goalsAgainst) || 0,
+        gd: Number(r.goalDifference) || 0,
+        pts: Number(r.points) || 0
+      }));
+      if (rows.length > 0) {
+        next.standings[lg.name] = rows;
+      }
+    } catch (err) {
+      errors.push(`${lg.code} standings: ${err.message}`);
+    }
+  }
+
+  if (apiToday.length > 0 || apiTomorrow.length > 0 || apiResults.length > 0) {
+    next.today = preserveManualStreams(next.today, apiToday);
+    next.tomorrow = preserveManualStreams(next.tomorrow, apiTomorrow);
+    next.results = preserveManualStreams(next.results, apiResults);
+  }
+
+  const statusText = errors.length
+    ? `مزامنة جزئية (${errors.length} تنبيه)`
+    : `مزامنة كاملة (${apiToday.length} اليوم · ${apiTomorrow.length} الغد)`;
+
+  const saved = await saveSiteData(env, next, statusText);
+  return {
+    data: saved,
+    ok: errors.length === 0,
+    message: errors.length ? errors.join(" | ") : statusText
+  };
 }
 
 function renderAdminLoginHtml(errorText = "", keyMissing = false) {
@@ -315,6 +465,7 @@ function renderSiteHtml(data, auth) {
   const publicData = {
     updatedAt: data.updatedAt,
     lastSyncStatus: data.lastSyncStatus,
+    ads: data.ads,
     today: data.today,
     tomorrow: data.tomorrow,
     results: data.results,
@@ -324,9 +475,39 @@ function renderSiteHtml(data, auth) {
   };
   const safeData = JSON.stringify(publicData).replace(/</g, "\\u003c");
   const safeAuth = JSON.stringify(auth).replace(/</g, "\\u003c");
+  const adClient = sanitizeAdClient(data?.ads?.client || "");
+  const adScriptTag = data?.ads?.enabled && adClient
+    ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adClient)}" crossorigin="anonymous"></script>`
+    : "";
 
   const adminSection = isAdmin ? `
     <section id="panel-admin" class="panel">
+      <div class="card">
+        <div class="row">
+          <h2 style="margin:0;">المزامنة التلقائية الكاملة (المباريات + الترتيب الكامل)</h2>
+          <button type="button" class="btn" id="sync-btn">مزامنة الآن</button>
+        </div>
+        <div class="meta" style="margin-top:8px;">
+          حالة مفتاح API: ${auth.apiKeyConfigured ? "FOOTBALL_DATA_API_KEY مضبوط" : "FOOTBALL_DATA_API_KEY غير مضبوط"}
+        </div>
+        <div id="msg" class="meta" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 10px;">إعدادات إعلانات AdSense</h2>
+        <form id="ads-form" class="grid">
+          <label class="row" style="justify-content:flex-start;gap:8px;">
+            <input id="ads-enabled" type="checkbox" ${data.ads.enabled ? "checked" : ""} />
+            <span>تفعيل إعلانات AdSense في الموقع</span>
+          </label>
+          <input id="ads-client" value="${data.ads.client || ""}" placeholder="Publisher ID (مثال: ca-pub-1234567890123456)" />
+          <input id="ads-slot-top" value="${data.ads.slots.top || ""}" placeholder="Slot أعلى الصفحة" />
+          <input id="ads-slot-mid" value="${data.ads.slots.mid || ""}" placeholder="Slot وسط الصفحة" />
+          <input id="ads-slot-bottom" value="${data.ads.slots.bottom || ""}" placeholder="Slot أسفل الصفحة" />
+          <button class="btn" type="submit">حفظ إعدادات الإعلانات</button>
+        </form>
+      </div>
+
       <div class="card">
         <div class="row">
           <h2 id="form-title" style="margin:0;">نشر / تعديل مباراة أو خبر أو رابط بث</h2>
@@ -350,53 +531,27 @@ function renderSiteHtml(data, auth) {
           </select>
           <input id="home-input" placeholder="الفريق الأول أو عنوان الخبر" required />
           <input id="away-input" placeholder="الفريق الثاني (للأخبار اتركه فارغاً)" />
-          <input id="extra-input" placeholder="التوقيت (20:00 UTC) أو النتيجة (2 - 1)" />
+          <input id="extra-input" placeholder="التوقيت أو النتيجة" />
           <input id="status-input" placeholder="الحالة (مجدولة / مباشر / انتهت)" />
           <input id="stream-url-input" placeholder="رابط البث (https://...)" />
           <input id="stream-label-input" placeholder="نص الزر (مثال: بث مباشر)" />
           <button class="btn" id="submit-item-btn" type="submit">نشر</button>
         </form>
-        <div id="msg" class="meta" style="margin-top:10px;"></div>
       </div>
 
       <div class="card">
-        <h2 style="margin:0 0 10px;">جميع العناصر المنشورة (تعديل / حذف سريع)</h2>
+        <h2 style="margin:0 0 10px;">جميع العناصر المنشورة</h2>
         <div id="admin-items-list"></div>
       </div>
 
       <div class="card">
-        <h2 style="margin:0 0 10px;">تحديث ترتيب فريق</h2>
-        <form id="standing-form" class="grid">
-          <select id="st-league">
-            <option value="الدوري الإنجليزي">الدوري الإنجليزي</option>
-            <option value="الدوري الإسباني">الدوري الإسباني</option>
-            <option value="الدوري الإيطالي">الدوري الإيطالي</option>
-            <option value="الدوري الألماني">الدوري الألماني</option>
-            <option value="الدوري الفرنسي">الدوري الفرنسي</option>
-          </select>
-          <input id="st-pos" type="number" min="1" placeholder="المركز" required />
-          <input id="st-team" placeholder="اسم الفريق" required />
-          <input id="st-played" type="number" min="0" placeholder="لعب" required />
-          <input id="st-pts" type="number" min="0" placeholder="النقاط" required />
-          <button class="btn" type="submit">حفظ الترتيب</button>
+        <h2 style="margin:0 0 10px;">إدارة المشرفين وأدوات الصيانة</h2>
+        <form id="admin-form" class="row" style="margin-bottom:10px;">
+          <input id="admin-email-input" type="email" placeholder="بريد مشرف" style="flex:1;min-width:200px;" required />
+          <button class="btn" type="submit">إضافة</button>
         </form>
-      </div>
-
-      <div class="card">
-        <h2 style="margin:0 0 10px;">إدارة المشرفين (للتوثيق)</h2>
-        <form id="admin-form" class="row">
-          <input id="admin-email-input" type="email" placeholder="بريد مشرف (مثال: editor@example.com)" style="flex:1;min-width:220px;" required />
-          <button class="btn" type="submit">إضافة مشرف</button>
-        </form>
-        <div id="admins-list" style="margin-top:10px;"></div>
-      </div>
-
-      <div class="card">
-        <h2 style="margin:0 0 10px;">أدوات الصيانة</h2>
-        <div class="row">
-          <button type="button" class="secondary" id="sync-btn">مزامنة الآن</button>
-          <button type="button" class="danger" id="reset-btn">إعادة ضبط البيانات</button>
-        </div>
+        <div id="admins-list" style="margin-bottom:12px;"></div>
+        <button type="button" class="danger" id="reset-btn">إعادة ضبط البيانات</button>
       </div>
     </section>` : "";
 
@@ -406,10 +561,11 @@ function renderSiteHtml(data, auth) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>عالم الكرة</title>
+  ${adScriptTag}
   <style>
     body { margin:0; font-family:system-ui,sans-serif; background:#0b1220; color:#f8fafc; }
     header { background:#060a14; border-bottom:1px solid #283856; position:sticky; top:0; z-index:10; }
-    .wrap { max-width:980px; margin:0 auto; padding:14px; }
+    .wrap { max-width:1040px; margin:0 auto; padding:14px; }
     .tabs { display:flex; gap:8px; overflow-x:auto; margin-top:10px; }
     .tab-btn { background:#152036; color:#f8fafc; border:1px solid #283856; padding:8px 12px; border-radius:10px; cursor:pointer; white-space:nowrap; }
     .tab-btn.active { background:#22c55e; color:#052e16; font-weight:700; }
@@ -426,8 +582,11 @@ function renderSiteHtml(data, auth) {
     button.btn { background:#22c55e; color:#052e16; font-weight:700; cursor:pointer; border:none; }
     button.secondary { background:#1e293b; color:#f8fafc; cursor:pointer; }
     button.danger { background:#ef4444; color:#fff; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; }
-    table { width:100%; border-collapse:collapse; margin-top:8px; }
-    th, td { border-bottom:1px solid #283856; padding:7px; text-align:right; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; min-width:520px; }
+    th, td { border-bottom:1px solid #283856; padding:7px; text-align:right; font-size:0.9rem; }
+    .ad-slot { display:none; margin:12px 0; text-align:center; }
+    .ad-slot.active { display:block; }
   </style>
 </head>
 <body>
@@ -445,23 +604,27 @@ function renderSiteHtml(data, auth) {
         <button class="tab-btn" data-tab="tomorrow">مباريات الغد</button>
         <button class="tab-btn" data-tab="results">النتائج</button>
         <button class="tab-btn" data-tab="news">الأخبار</button>
-        <button class="tab-btn" data-tab="standings">الترتيب</button>
+        <button class="tab-btn" data-tab="standings">الترتيب الكامل</button>
         ${isAdmin ? '<button class="tab-btn" data-tab="admin">نشر / إدارة</button>' : ''}
       </div>
     </div>
   </header>
   <main class="wrap">
+    <div id="ad-top" class="ad-slot"></div>
     <section id="panel-today" class="panel active"></section>
     <section id="panel-tomorrow" class="panel"></section>
+    <div id="ad-mid" class="ad-slot"></div>
     <section id="panel-results" class="panel"></section>
     <section id="panel-news" class="panel"></section>
     <section id="panel-standings" class="panel"></section>
     ${adminSection}
+    <div id="ad-bottom" class="ad-slot"></div>
   </main>
   <script>
     let state = ${safeData};
     const AUTH = ${safeAuth};
     const IS_ADMIN = Boolean(AUTH.authenticated);
+    let selectedLeague = "ALL";
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
     function formatDate(iso) {
@@ -481,11 +644,27 @@ function renderSiteHtml(data, auth) {
     async function apiJson(url, opts) {
       const res = await fetch(url, { credentials: "same-origin", ...opts });
       const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const reason = payload.error || res.statusText || "فشل الطلب";
-        throw new Error(\`(\${res.status}) \${reason}\`);
-      }
+      if (!res.ok) throw new Error(\`(\${res.status}) \${payload.error || res.statusText || "فشل الطلب"}\`);
       return payload;
+    }
+
+    function renderAds() {
+      const ads = state.ads || {};
+      const client = ads.client || "";
+      const slots = ads.slots || {};
+      for (const pos of ["top", "mid", "bottom"]) {
+        const el = document.getElementById("ad-" + pos);
+        if (!el) continue;
+        const slotId = slots[pos] || "";
+        if (ads.enabled && client && slotId) {
+          el.className = "ad-slot active";
+          el.innerHTML = \`<ins class="adsbygoogle" style="display:block" data-ad-client="\${esc(client)}" data-ad-slot="\${esc(slotId)}" data-ad-format="auto" data-full-width-responsive="true"></ins>\`;
+          try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch {}
+        } else {
+          el.className = "ad-slot";
+          el.innerHTML = "";
+        }
+      }
     }
 
     function renderMatches(sec, list) {
@@ -522,28 +701,59 @@ function renderSiteHtml(data, auth) {
     }
 
     function renderStandings(st) {
-      return Object.keys(st || {}).map((lg) => {
+      const leagues = Object.keys(st || {});
+      const filterBar = \`
+        <div class="card row">
+          <strong>اختر الدوري:</strong>
+          <select id="league-filter">
+            <option value="ALL" \${selectedLeague === "ALL" ? "selected" : ""}>كل الدوريات الخمسة</option>
+            \${leagues.map((lg) => \`<option value="\${esc(lg)}" \${selectedLeague === lg ? "selected" : ""}>\${esc(lg)}</option>\`).join("")}
+          </select>
+        </div>
+      \`;
+      const visibleLeagues = selectedLeague === "ALL" ? leagues : leagues.filter((lg) => lg === selectedLeague);
+      const cards = visibleLeagues.map((lg) => {
         const rows = st[lg] || [];
-        return \`<div class="card"><h3>\${esc(lg)}</h3><table><thead><tr><th>#</th><th>الفريق</th><th>لعب</th><th>نقاط</th></tr></thead><tbody>
-          \${rows.map((r) => \`<tr><td>\${esc(r.pos)}</td><td>\${esc(r.team)}</td><td>\${esc(r.played)}</td><td>\${esc(r.pts)}</td></tr>\`).join("")}
-        </tbody></table></div>\`;
+        return \`
+          <div class="card">
+            <h3>\${esc(lg)} (\${rows.length} فريق)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>الفريق</th><th>لعب</th><th>فوز</th><th>تعادل</th><th>خسارة</th><th>له</th><th>عليه</th><th>فارق</th><th>نقاط</th></tr></thead>
+                <tbody>
+                  \${rows.map((r) => \`
+                    <tr>
+                      <td>\${esc(r.pos)}</td>
+                      <td><strong>\${esc(r.team)}</strong></td>
+                      <td>\${esc(r.played)}</td>
+                      <td>\${esc(r.won ?? "-")}</td>
+                      <td>\${esc(r.draw ?? "-")}</td>
+                      <td>\${esc(r.lost ?? "-")}</td>
+                      <td>\${esc(r.gf ?? "-")}</td>
+                      <td>\${esc(r.ga ?? "-")}</td>
+                      <td>\${esc(r.gd ?? "-")}</td>
+                      <td><strong>\${esc(r.pts)}</strong></td>
+                    </tr>
+                  \`).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        \`;
       }).join("");
+      return filterBar + cards;
     }
 
     function renderAdminItems() {
       const box = document.getElementById("admin-items-list");
       if (!box || !IS_ADMIN) return;
-      const labels = { today: "مباريات اليوم", tomorrow: "مباريات الغد", results: "النتائج", news: "الأخبار" };
       const rows = [];
       for (const sec of ["today", "tomorrow", "results", "news"]) {
         for (const item of (state[sec] || [])) {
           const title = sec === "news" ? (item.title || "") : \`\${item.home || ""} vs \${item.away || ""}\`;
           rows.push(\`
             <div class="row" style="padding:8px 0;border-bottom:1px solid #283856;">
-              <div>
-                <div class="meta">\${esc(labels[sec])} · \${esc(item.league || item.source || "")}</div>
-                <div><strong>\${esc(title)}</strong></div>
-              </div>
+              <div><div class="meta">\${esc(sec)} · \${esc(item.league || item.source || "")}</div><div><strong>\${esc(title)}</strong></div></div>
               <div class="row">
                 <button class="secondary" data-edit="\${esc(sec)}|\${esc(item.id)}">تعديل</button>
                 <button class="danger" data-del="\${esc(sec)}|\${esc(item.id)}">حذف</button>
@@ -552,29 +762,22 @@ function renderSiteHtml(data, auth) {
           \`);
         }
       }
-      box.innerHTML = rows.length ? rows.join("") : '<div class="meta">لا توجد عناصر منشورة.</div>';
+      box.innerHTML = rows.length ? rows.join("") : '<div class="meta">لا توجد عناصر.</div>';
     }
 
     function renderAdmins() {
       const box = document.getElementById("admins-list");
       if (!box || !IS_ADMIN) return;
       const list = state.admins || [];
-      if (!list.length) {
-        box.innerHTML = '<div class="meta">لا يوجد مشرفون إضافيون مسجلون.</div>';
-        return;
-      }
-      box.innerHTML = list.map((email) => \`
-        <div class="row" style="padding:6px 0;border-bottom:1px solid #283856;">
-          <span>\${esc(email)}</span>
-          <button class="danger" data-del-admin="\${esc(email)}">إزالة</button>
-        </div>
-      \`).join("");
+      box.innerHTML = list.length
+        ? list.map((email) => \`<div class="row" style="padding:6px 0;border-bottom:1px solid #283856;"><span>\${esc(email)}</span><button class="danger" data-del-admin="\${esc(email)}">إزالة</button></div>\`).join("")
+        : '<div class="meta">لا يوجد مشرفون إضافيون.</div>';
     }
 
     function render() {
       const meta = document.getElementById("sync-meta");
       if (meta) {
-        const kvNote = AUTH.kvBound ? "KV متصل" : "KV غير مربوط (وضع مؤقت)";
+        const kvNote = AUTH.kvBound ? "KV متصل" : "KV غير مربوط";
         meta.textContent = \`\${state.lastSyncStatus || ""} · \${kvNote} · آخر تحديث: \${formatDate(state.updatedAt)}\`;
       }
       document.getElementById("panel-today").innerHTML = renderMatches("today", state.today);
@@ -582,8 +785,13 @@ function renderSiteHtml(data, auth) {
       document.getElementById("panel-results").innerHTML = renderMatches("results", state.results);
       document.getElementById("panel-news").innerHTML = renderNews(state.news);
       document.getElementById("panel-standings").innerHTML = renderStandings(state.standings);
+      document.getElementById("league-filter")?.addEventListener("change", (e) => {
+        selectedLeague = e.target.value;
+        document.getElementById("panel-standings").innerHTML = renderStandings(state.standings);
+      });
       renderAdminItems();
       renderAdmins();
+      renderAds();
     }
 
     function switchTab(tab) {
@@ -591,22 +799,81 @@ function renderSiteHtml(data, auth) {
       document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + tab));
     }
 
-    function resetForm() {
-      const form = document.getElementById("item-form");
-      if (!form) return;
-      form.reset();
-      document.getElementById("edit-id").value = "";
-      document.getElementById("edit-orig-section").value = "";
-      document.getElementById("form-title").textContent = "نشر / تعديل مباراة أو خبر أو رابط بث";
-      document.getElementById("submit-item-btn").textContent = "نشر";
-      document.getElementById("cancel-edit-btn").style.display = "none";
-    }
-
     document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
     render();
     if (IS_ADMIN) switchTab("admin");
 
-    document.getElementById("cancel-edit-btn")?.addEventListener("click", resetForm);
+    document.getElementById("sync-btn")?.addEventListener("click", async () => {
+      setMsg("جاري المزامنة الكاملة...");
+      try {
+        const out = await apiJson("/api/sync", { method: "POST" });
+        state = out.data || out;
+        render();
+        setMsg(out.message || "تمت المزامنة.", !out.ok);
+      } catch (err) {
+        setMsg(err.message, true);
+      }
+    });
+
+    document.getElementById("ads-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        state = await apiJson("/api/ads", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            enabled: document.getElementById("ads-enabled").checked,
+            client: document.getElementById("ads-client").value.trim(),
+            slots: {
+              top: document.getElementById("ads-slot-top").value.trim(),
+              mid: document.getElementById("ads-slot-mid").value.trim(),
+              bottom: document.getElementById("ads-slot-bottom").value.trim()
+            }
+          })
+        });
+        render();
+        setMsg("تم حفظ إعدادات AdSense.");
+      } catch (err) {
+        setMsg(err.message, true);
+      }
+    });
+
+    document.getElementById("item-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("edit-id").value.trim();
+      const origSection = document.getElementById("edit-orig-section").value.trim();
+      const section = document.getElementById("section-select").value;
+      const league = document.getElementById("league-select").value;
+      const home = document.getElementById("home-input").value.trim();
+      const away = document.getElementById("away-input").value.trim();
+      const extra = document.getElementById("extra-input").value.trim();
+      const status = document.getElementById("status-input").value.trim();
+      const streamUrl = document.getElementById("stream-url-input").value.trim();
+      const streamLabel = document.getElementById("stream-label-input").value.trim();
+      const id = editId || (section === "news" ? "n-" : section + "-") + Date.now();
+      const item = section === "news"
+        ? { id, title: home, source: league, time: extra || "الآن" }
+        : {
+            id, league, home, away: away || "منافس",
+            time: section === "results" ? "" : (extra || "19:00"),
+            score: section === "results" ? (extra || "0 - 0") : "",
+            status: status || (section === "results" ? "انتهت" : "مجدولة"),
+            streamUrl, streamLabel: streamLabel || "بث مباشر"
+          };
+      try {
+        state = await apiJson("/api/items", {
+          method: editId ? "PUT" : "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ section, origSection: origSection || section, item })
+        });
+        e.target.reset();
+        document.getElementById("edit-id").value = "";
+        render();
+        setMsg("تم الحفظ.");
+      } catch (err) {
+        setMsg(err.message, true);
+      }
+    });
 
     document.addEventListener("click", async (e) => {
       const editBtn = e.target.closest("[data-edit]");
@@ -625,12 +892,8 @@ function renderSiteHtml(data, auth) {
         document.getElementById("status-input").value = item.status || "";
         document.getElementById("stream-url-input").value = item.streamUrl || "";
         document.getElementById("stream-label-input").value = item.streamLabel || "";
-        document.getElementById("form-title").textContent = "تعديل العنصر";
-        document.getElementById("submit-item-btn").textContent = "حفظ التعديل";
-        document.getElementById("cancel-edit-btn").style.display = "inline-block";
         return;
       }
-
       const delBtn = e.target.closest("[data-del]");
       if (delBtn && IS_ADMIN) {
         const [section, id] = delBtn.dataset.del.split("|");
@@ -638,127 +901,38 @@ function renderSiteHtml(data, auth) {
           state = await apiJson(\`/api/items/\${encodeURIComponent(id)}?section=\${encodeURIComponent(section)}\`, { method: "DELETE" });
           render();
           setMsg("تم الحذف.");
-        } catch (err) {
-          setMsg(err.message, true);
-        }
-        return;
+        } catch (err) { setMsg(err.message, true); }
       }
-
-      const delAdminBtn = e.target.closest("[data-del-admin]");
-      if (delAdminBtn && IS_ADMIN) {
-        const email = delAdminBtn.dataset.delAdmin;
+      const delAdmin = e.target.closest("[data-del-admin]");
+      if (delAdmin && IS_ADMIN) {
         try {
-          state = await apiJson(\`/api/admins?email=\${encodeURIComponent(email)}\`, { method: "DELETE" });
+          state = await apiJson(\`/api/admins?email=\${encodeURIComponent(delAdmin.dataset.delAdmin)}\`, { method: "DELETE" });
           render();
-          setMsg("تمت إزالة المشرف.");
-        } catch (err) {
-          setMsg(err.message, true);
-        }
-      }
-    });
-
-    document.getElementById("item-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const editId = document.getElementById("edit-id").value.trim();
-      const origSection = document.getElementById("edit-orig-section").value.trim();
-      const section = document.getElementById("section-select").value;
-      const league = document.getElementById("league-select").value;
-      const home = document.getElementById("home-input").value.trim();
-      const away = document.getElementById("away-input").value.trim();
-      const extra = document.getElementById("extra-input").value.trim();
-      const status = document.getElementById("status-input").value.trim();
-      const streamUrl = document.getElementById("stream-url-input").value.trim();
-      const streamLabel = document.getElementById("stream-label-input").value.trim();
-
-      const id = editId || (section === "news" ? "n-" : section + "-") + Date.now();
-      const item = section === "news"
-        ? { id, title: home, source: league, time: extra || "الآن" }
-        : {
-            id,
-            league,
-            home,
-            away: away || "منافس",
-            time: section === "results" ? undefined : (extra || "19:00 UTC"),
-            score: section === "results" ? (extra || "0 - 0") : undefined,
-            status: status || (section === "results" ? "انتهت" : "مجدولة"),
-            streamUrl,
-            streamLabel: streamLabel || "بث مباشر"
-          };
-
-      try {
-        state = await apiJson("/api/items", {
-          method: editId ? "PUT" : "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ section, origSection: origSection || section, item })
-        });
-        resetForm();
-        render();
-        setMsg(editId ? "تم حفظ التعديل." : "تم النشر بنجاح.");
-      } catch (err) {
-        setMsg(err.message, true);
-      }
-    });
-
-    document.getElementById("standing-form")?.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      try {
-        state = await apiJson("/api/standings", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            league: document.getElementById("st-league").value,
-            row: {
-              pos: Number(document.getElementById("st-pos").value),
-              team: document.getElementById("st-team").value.trim(),
-              played: Number(document.getElementById("st-played").value),
-              pts: Number(document.getElementById("st-pts").value)
-            }
-          })
-        });
-        e.target.reset();
-        render();
-        setMsg("تم تحديث الترتيب.");
-      } catch (err) {
-        setMsg(err.message, true);
+          setMsg("تمت الإزالة.");
+        } catch (err) { setMsg(err.message, true); }
       }
     });
 
     document.getElementById("admin-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = document.getElementById("admin-email-input").value.trim();
       try {
         state = await apiJson("/api/admins", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ email })
+          body: JSON.stringify({ email: document.getElementById("admin-email-input").value.trim() })
         });
         e.target.reset();
         render();
-        setMsg("تمت إضافة المشرف.");
-      } catch (err) {
-        setMsg(err.message, true);
-      }
-    });
-
-    document.getElementById("sync-btn")?.addEventListener("click", async () => {
-      try {
-        state = await apiJson("/api/sync", { method: "POST" });
-        render();
-        setMsg("تمت المزامنة.");
-      } catch (err) {
-        setMsg(err.message, true);
-      }
+        setMsg("تمت الإضافة.");
+      } catch (err) { setMsg(err.message, true); }
     });
 
     document.getElementById("reset-btn")?.addEventListener("click", async () => {
       try {
         state = await apiJson("/api/reset", { method: "POST" });
-        resetForm();
         render();
         setMsg("تمت إعادة الضبط.");
-      } catch (err) {
-        setMsg(err.message, true);
-      }
+      } catch (err) { setMsg(err.message, true); }
     });
   </script>
 </body>
@@ -776,25 +950,19 @@ export default {
       const form = await request.formData().catch(() => null);
       const key = String(form?.get("key") || "").trim();
       const expected = String(env?.ADMIN_KEY || "").trim();
-
       if (!expected) {
         return new Response(renderAdminLoginHtml("ADMIN_KEY غير مضبوط في إعدادات الـ Worker", true), {
-          status: 500,
-          headers: { "content-type": "text/html; charset=utf-8" }
+          status: 500, headers: { "content-type": "text/html; charset=utf-8" }
         });
       }
-
       if (!timingSafeEqual(key, expected)) {
         return new Response(renderAdminLoginHtml("الرمز غير صحيح", false), {
-          status: 401,
-          headers: { "content-type": "text/html; charset=utf-8" }
+          status: 401, headers: { "content-type": "text/html; charset=utf-8" }
         });
       }
-
       const expMs = Date.now() + 30 * 24 * 60 * 60 * 1000;
       const token = await signSessionToken(expected, expMs);
       const secureFlag = url.protocol === "https:" ? "; Secure" : "";
-
       return new Response(null, {
         status: 302,
         headers: {
@@ -808,42 +976,40 @@ export default {
       const secureFlag = url.protocol === "https:" ? "; Secure" : "";
       return new Response(null, {
         status: 302,
-        headers: {
-          Location: "/",
-          "Set-Cookie": `${COOKIE_NAME}=; Path=/; HttpOnly${secureFlag}; SameSite=Lax; Max-Age=0`
-        }
+        headers: { Location: "/", "Set-Cookie": `${COOKIE_NAME}=; Path=/; HttpOnly${secureFlag}; SameSite=Lax; Max-Age=0` }
       });
     }
 
     if (path === "/admin") {
       if (!isAdmin) {
         return new Response(renderAdminLoginHtml("", !auth.adminKeyConfigured), {
-          status: 200,
-          headers: { "content-type": "text/html; charset=utf-8" }
+          status: 200, headers: { "content-type": "text/html; charset=utf-8" }
         });
       }
       const data = await getSiteData(env);
       return new Response(renderSiteHtml(data, auth), {
-        status: 200,
-        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
+        status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
       });
     }
 
-    if (path === "/api/me") {
-      return jsonResponse(auth);
-    }
+    if (path === "/api/me") return jsonResponse(auth);
 
     const data = await getSiteData(env);
+    if (path === "/api/state") return jsonResponse({ ...data, admins: isAdmin ? data.admins : [] });
+    if (["POST", "PUT", "DELETE"].includes(request.method) && !isAdmin) return jsonResponse({ error: "غير مصرح" }, 403);
 
-    if (path === "/api/state") {
-      return jsonResponse({
-        ...data,
-        admins: isAdmin ? data.admins : []
-      });
-    }
-
-    if (["POST", "PUT", "DELETE"].includes(request.method) && !isAdmin) {
-      return jsonResponse({ error: "غير مصرح" }, 403);
+    if (path === "/api/ads" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      data.ads = {
+        enabled: Boolean(body.enabled),
+        client: sanitizeAdClient(body.client),
+        slots: {
+          top: sanitizeAdSlot(body?.slots?.top),
+          mid: sanitizeAdSlot(body?.slots?.mid),
+          bottom: sanitizeAdSlot(body?.slots?.bottom)
+        }
+      };
+      return jsonResponse(await saveSiteData(env, data, "تحديث إعلانات AdSense"));
     }
 
     if (path === "/api/items" && (request.method === "POST" || request.method === "PUT")) {
@@ -854,66 +1020,27 @@ export default {
       if (!["today", "tomorrow", "results", "news"].includes(section) || !item?.id) {
         return jsonResponse({ error: "بيانات غير صالحة" }, 400);
       }
-
-      const normalizedItem = {
-        ...item,
-        streamUrl: normalizeUrl(item.streamUrl),
-        manual: true
-      };
-
-      if (request.method === "PUT") {
-        if (["today", "tomorrow", "results", "news"].includes(origSection)) {
-          data[origSection] = (data[origSection] || []).filter((x) => x.id !== item.id);
-        }
-        data[section] = [normalizedItem, ...(data[section] || []).filter((x) => x.id !== item.id)];
-      } else {
-        data[section] = [normalizedItem, ...(data[section] || [])];
+      const normalizedItem = { ...item, streamUrl: normalizeUrl(item.streamUrl), manual: true };
+      if (request.method === "PUT" && ["today", "tomorrow", "results", "news"].includes(origSection)) {
+        data[origSection] = (data[origSection] || []).filter((x) => x.id !== item.id);
       }
-
+      data[section] = [normalizedItem, ...(data[section] || []).filter((x) => x.id !== item.id)];
       return jsonResponse(await saveSiteData(env, data, "محدث يدوياً"));
     }
 
     if (path.startsWith("/api/items/") && request.method === "DELETE") {
       const id = decodeURIComponent(path.replace("/api/items/", ""));
       const section = url.searchParams.get("section");
-      if (!["today", "tomorrow", "results", "news"].includes(section)) {
-        return jsonResponse({ error: "قسم غير صالح" }, 400);
-      }
+      if (!["today", "tomorrow", "results", "news"].includes(section)) return jsonResponse({ error: "قسم غير صالح" }, 400);
       data[section] = (data[section] || []).filter((x) => x.id !== id);
       return jsonResponse(await saveSiteData(env, data, "محدث يدوياً"));
-    }
-
-    if (path === "/api/standings" && request.method === "POST") {
-      const body = await request.json().catch(() => ({}));
-      const { league, row } = body;
-      if (!LEAGUES_5.includes(league) || !row?.team) {
-        return jsonResponse({ error: "بيانات غير صالحة" }, 400);
-      }
-      const list = (data.standings[league] || []).filter((r) => r.team !== row.team);
-      list.push({
-        pos: Number(row.pos) || 1,
-        team: String(row.team).trim(),
-        played: Number(row.played) || 0,
-        pts: Number(row.pts) || 0
-      });
-      list.sort((a, b) => a.pos - b.pos);
-      data.standings[league] = list;
-      return jsonResponse(await saveSiteData(env, data, "تحديث الترتيب"));
-    }
-
-    if (path === "/api/admins" && request.method === "GET") {
-      return jsonResponse({ admins: data.admins || [] });
     }
 
     if (path === "/api/admins" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const email = String(body.email || "").trim().toLowerCase();
-      if (!email || !email.includes("@")) {
-        return jsonResponse({ error: "بريد غير صالح" }, 400);
-      }
-      const set = new Set(data.admins || []);
-      set.add(email);
-      data.admins = [...set];
+      if (!email || !email.includes("@")) return jsonResponse({ error: "بريد غير صالح" }, 400);
+      data.admins = [...new Set([...(data.admins || []), email])];
       return jsonResponse(await saveSiteData(env, data, "تحديث المشرفين"));
     }
 
@@ -924,25 +1051,24 @@ export default {
     }
 
     if (path === "/api/sync" && request.method === "POST") {
-      const merged = mergePeriodicSync(data);
-      return jsonResponse(await saveSiteData(env, merged, "مزامنة ناجحة"));
+      const result = await runRealSync(data, env);
+      return jsonResponse(result);
     }
 
     if (path === "/api/reset" && request.method === "POST") {
       const fresh = cloneSeed();
       fresh.admins = data.admins || [];
+      fresh.ads = data.ads;
       return jsonResponse(await saveSiteData(env, fresh, "إعادة ضبط أولية"));
     }
 
     return new Response(renderSiteHtml(data, auth), {
-      status: 200,
-      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
+      status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
     });
   },
 
   async scheduled(_event, env) {
     const current = await getSiteData(env);
-    const merged = mergePeriodicSync(current);
-    await saveSiteData(env, merged, "مزامنة تلقائية");
+    await runRealSync(current, env);
   }
 };
