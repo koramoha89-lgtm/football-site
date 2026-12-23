@@ -36,6 +36,15 @@ const SEED_DATA = {
     client: "",
     slots: { top: "", mid: "", bottom: "" }
   },
+  live: {
+    enabled: false,
+    title: "البث المباشر",
+    matchLabel: "",
+    streamUrl: "",
+    mode: "iframe",
+    servers: [],
+    note: ""
+  },
   today: [],
   tomorrow: [],
   results: [],
@@ -88,6 +97,76 @@ function sanitizeAdClient(raw) {
 function sanitizeAdSlot(raw) {
   const v = String(raw || "").trim();
   return /^\d{5,20}$/.test(v) ? v : "";
+}
+
+function parseServersInput(rawServers) {
+  if (Array.isArray(rawServers)) {
+    return rawServers
+      .map((s, idx) => ({
+        label: String(s?.label || `سيرفر ${idx + 1}`).trim().slice(0, 60) || `سيرفر ${idx + 1}`,
+        url: normalizeUrl(s?.url),
+        mode: s?.mode === "video" ? "video" : "iframe"
+      }))
+      .filter((s) => Boolean(s.url))
+      .slice(0, 8);
+  }
+  if (typeof rawServers === "string") {
+    return rawServers
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line, idx) => {
+        const parts = line.split("|").map((p) => p.trim());
+        let label = `سيرفر ${idx + 1}`;
+        let url = "";
+        let mode = "iframe";
+        if (parts.length === 1) {
+          url = normalizeUrl(parts[0]);
+        } else if (parts.length === 2) {
+          label = parts[0] || label;
+          url = normalizeUrl(parts[1]);
+        } else {
+          label = parts[0] || label;
+          url = normalizeUrl(parts[1]);
+          mode = parts[2]?.toLowerCase() === "video" ? "video" : "iframe";
+        }
+        return { label: label.slice(0, 60), url, mode };
+      })
+      .filter((s) => Boolean(s.url))
+      .slice(0, 8);
+  }
+  return [];
+}
+
+function sanitizeLiveConfig(raw, fallbackUrl = "") {
+  const obj = raw && typeof raw === "object" ? raw : {};
+  const normalizedUrl = normalizeUrl(obj.streamUrl);
+  const mode = obj.mode === "video" ? "video" : "iframe";
+  const servers = parseServersInput(obj.servers);
+  const primaryUrl = normalizedUrl || servers[0]?.url || (obj.streamUrl ? fallbackUrl : "");
+  const finalServers = servers.length
+    ? servers
+    : (primaryUrl ? [{ label: "السيرفر الرئيسي", url: primaryUrl, mode }] : []);
+
+  return {
+    enabled: Boolean(obj.enabled),
+    title: String(obj.title || "البث المباشر").trim().slice(0, 120) || "البث المباشر",
+    matchLabel: String(obj.matchLabel || "").trim().slice(0, 160),
+    streamUrl: primaryUrl,
+    mode,
+    servers: finalServers,
+    note: String(obj.note || "").trim().slice(0, 240)
+  };
+}
+
+function escapeHtml(v) {
+  return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
 }
 
 function parseCookies(request) {
@@ -191,6 +270,8 @@ function normalizeDataShape(raw, fallback, env = null) {
     }
   };
 
+  const live = sanitizeLiveConfig(rawObj?.live, "");
+
   return {
     ...fallback,
     ...rawObj,
@@ -199,6 +280,7 @@ function normalizeDataShape(raw, fallback, env = null) {
     lastSyncStatus: rawObj.lastSyncStatus || fallback.lastSyncStatus,
     admins: Array.isArray(rawObj.admins) ? rawObj.admins : [],
     ads,
+    live,
     today: Array.isArray(rawObj.today) ? rawObj.today : [],
     tomorrow: Array.isArray(rawObj.tomorrow) ? rawObj.tomorrow : [],
     results: Array.isArray(rawObj.results) ? rawObj.results : [],
@@ -439,6 +521,200 @@ async function runRealSync(current, env, targetCode = "") {
   };
 }
 
+function buildHeadTags(data) {
+  const adClient = sanitizeAdClient(data?.ads?.client || "");
+  const adScriptTag = data?.ads?.enabled && adClient
+    ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adClient)}" crossorigin="anonymous"></script>`
+    : "";
+  const cfAnalyticsTag = CF_ANALYTICS_TOKEN
+    ? `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "${CF_ANALYTICS_TOKEN}"}'></script><!-- End Cloudflare Web Analytics -->`
+    : "";
+  return `${adScriptTag}\n  ${cfAnalyticsTag}`;
+}
+
+function renderFooterHtml() {
+  return `<footer class="wrap" style="padding-top:8px;padding-bottom:24px;">
+    <div class="card row" style="font-size:0.9rem;">
+      <div class="meta">عالم الكرة</div>
+      <div class="row">
+        <a href="/mobasher">البث المباشر</a>
+        <a href="/about">من نحن</a>
+        <a href="/privacy">سياسة الخصوصية</a>
+        <a href="/contact">اتصل بنا</a>
+      </div>
+    </div>
+  </footer>`;
+}
+
+function renderInfoPageHtml(title, paragraphs, data, auth) {
+  const bodyHtml = paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(title)} - عالم الكرة</title>
+  ${buildHeadTags(data)}
+  <style>
+    body{margin:0;font-family:system-ui,sans-serif;background:#0b1220;color:#f8fafc}
+    header{background:#060a14;border-bottom:1px solid #283856;padding:12px 14px}
+    .wrap{max-width:920px;margin:0 auto;padding:14px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+    .card{background:#152036;border:1px solid #283856;border-radius:12px;padding:18px;line-height:1.85}
+    .meta{color:#94a3b8;font-size:0.85rem}
+    a{color:#86efac;text-decoration:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <strong>عالم الكرة</strong>
+      <div class="row">
+        <a href="/">الرئيسية</a>
+        <a href="/mobasher">البث المباشر</a>
+        ${auth?.authenticated ? '<a href="/admin">الإدارة</a>' : ""}
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <h1 style="margin:0 0 10px;font-size:1.3rem;">${escapeHtml(title)}</h1>
+      ${bodyHtml}
+    </div>
+  </main>
+  ${renderFooterHtml()}
+</body>
+</html>`;
+}
+
+function renderLivePageHtml(data, auth) {
+  const live = sanitizeLiveConfig(data?.live, "");
+  const servers = Array.isArray(live.servers) ? live.servers : [];
+  const initialServer = servers[0] || { label: "السيرفر الرئيسي", url: live.streamUrl || "", mode: live.mode || "iframe" };
+  const safeServersJson = JSON.stringify(servers).replace(/</g, "\\u003c");
+
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(live.title)} - عالم الكرة</title>
+  ${buildHeadTags(data)}
+  <style>
+    body{margin:0;font-family:system-ui,sans-serif;background:#070c16;color:#f8fafc}
+    header{background:#04070d;border-bottom:1px solid #1e293b;padding:12px 14px}
+    .wrap{max-width:1080px;margin:0 auto;padding:14px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+    .card{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px}
+    .badge{background:#dc2626;color:#fff;padding:4px 10px;border-radius:999px;font-size:0.8rem;font-weight:700}
+    .servers{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .srv-btn{background:#1e293b;color:#f8fafc;border:1px solid #334155;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:600}
+    .srv-btn.active{background:#22c55e;color:#052e16;border-color:#22c55e}
+    .player{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;margin-top:12px;border:1px solid #1e293b}
+    .player iframe,.player video{width:100%;height:100%;border:0;display:block}
+    .empty{display:grid;place-items:center;height:100%;color:#94a3b8;padding:16px;text-align:center}
+    .meta{color:#94a3b8;font-size:0.9rem;margin-top:10px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .btn{display:inline-block;background:#dc2626;color:#fff;padding:9px 14px;border-radius:9px;font-weight:700;border:none;cursor:pointer}
+    .btn.sec{background:#1e293b;color:#e2e8f0}
+    a{color:#86efac;text-decoration:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap row">
+      <div class="row">
+        <strong>عالم الكرة</strong>
+        <span class="badge">LIVE</span>
+      </div>
+      <div class="row">
+        <a href="/">الرئيسية</a>
+        ${auth?.authenticated ? '<a href="/admin">الإدارة</a>' : ""}
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="card">
+      <div class="row">
+        <h1 style="margin:0;font-size:1.25rem;">${escapeHtml(live.title)}</h1>
+        ${live.matchLabel ? `<span class="meta" style="margin:0;">${escapeHtml(live.matchLabel)}</span>` : ""}
+      </div>
+
+      <div class="servers" id="servers-bar"></div>
+
+      <div class="player" id="player-box">
+        <div class="empty">جاري تحميل المشغل...</div>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn sec" id="reload-btn">إعادة تحميل البث</button>
+        <button type="button" class="btn sec" id="fs-btn">ملء الشاشة</button>
+        <a class="btn" id="ext-link" target="_blank" rel="noopener noreferrer" href="${escapeHtml(initialServer.url || "#")}" style="${initialServer.url ? "" : "display:none"}">فتح في نافذة مستقلة</a>
+      </div>
+
+      ${live.note ? `<div class="meta">${escapeHtml(live.note)}</div>` : ""}
+    </div>
+  </main>
+  ${renderFooterHtml()}
+  <script>
+    const SERVERS = ${safeServersJson};
+    const ENABLED = ${live.enabled ? "true" : "false"};
+    let activeIdx = 0;
+
+    function renderPlayer() {
+      const box = document.getElementById("player-box");
+      const ext = document.getElementById("ext-link");
+      const bar = document.getElementById("servers-bar");
+      if (!box || !bar) return;
+
+      if (!SERVERS.length) {
+        bar.innerHTML = "";
+        box.innerHTML = '<div class="empty">البث المباشر غير مفعّل حالياً أو لم يُضف رابط البث بعد.</div>';
+        if (ext) ext.style.display = "none";
+        return;
+      }
+
+      bar.innerHTML = SERVERS.map((s, i) =>
+        '<button type="button" class="srv-btn ' + (i === activeIdx ? "active" : "") + '" data-srv="' + i + '">' +
+        (s.label || ("سيرفر " + (i + 1))) + "</button>"
+      ).join("");
+
+      const cur = SERVERS[activeIdx] || SERVERS[0];
+      if (!ENABLED || !cur.url) {
+        box.innerHTML = '<div class="empty">البث متوقف مؤقتاً من لوحة الإدارة.</div>';
+      } else if (cur.mode === "video") {
+        box.innerHTML = '<video controls autoplay playsinline src="' + cur.url + '"></video>';
+      } else {
+        box.innerHTML = '<iframe src="' + cur.url + '" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>';
+      }
+
+      if (ext) {
+        ext.href = cur.url || "#";
+        ext.style.display = cur.url ? "inline-block" : "none";
+      }
+    }
+
+    document.getElementById("servers-bar")?.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-srv]");
+      if (!btn) return;
+      activeIdx = Number(btn.dataset.srv) || 0;
+      renderPlayer();
+    });
+
+    document.getElementById("reload-btn")?.addEventListener("click", renderPlayer);
+    document.getElementById("fs-btn")?.addEventListener("click", async () => {
+      const box = document.getElementById("player-box");
+      if (box?.requestFullscreen) {
+        try { await box.requestFullscreen(); } catch {}
+      }
+    });
+
+    renderPlayer();
+  </script>
+</body>
+</html>`;
+}
+
 function renderAdminLoginHtml(errorText = "", keyMissing = false) {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -473,10 +749,16 @@ function renderAdminLoginHtml(errorText = "", keyMissing = false) {
 
 function renderSiteHtml(data, auth) {
   const isAdmin = auth.authenticated;
+  const live = sanitizeLiveConfig(data?.live, "");
+  const serversText = (live.servers || [])
+    .map((s) => `${s.label} | ${s.url} | ${s.mode}`)
+    .join("\n");
+
   const publicData = {
     updatedAt: data.updatedAt,
     lastSyncStatus: isAdmin ? data.lastSyncStatus : "",
     ads: data.ads,
+    live,
     today: data.today,
     tomorrow: data.tomorrow,
     results: data.results,
@@ -493,14 +775,6 @@ function renderSiteHtml(data, auth) {
     (l) => `<option value="${l.code}">${l.name} (${l.code})</option>`
   ).join("");
 
-  const adClient = sanitizeAdClient(data?.ads?.client || "");
-  const adScriptTag = data?.ads?.enabled && adClient
-    ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adClient)}" crossorigin="anonymous"></script>`
-    : "";
-  const cfAnalyticsTag = CF_ANALYTICS_TOKEN
-    ? `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "${CF_ANALYTICS_TOKEN}"}'></script><!-- End Cloudflare Web Analytics -->`
-    : "";
-
   const adminSection = isAdmin ? `
     <section id="panel-admin" class="panel">
       <div class="card">
@@ -516,6 +790,29 @@ function renderSiteHtml(data, auth) {
           حالة مفتاح API: ${auth.apiKeyConfigured ? "FOOTBALL_DATA_API_KEY مضبوط" : "FOOTBALL_DATA_API_KEY غير مضبوط"}
         </div>
         <div id="msg" class="meta" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <h2 style="margin:0;">إعدادات صفحة البث المباشر (/mobasher)</h2>
+          <a href="/mobasher" target="_blank" rel="noopener noreferrer">فتح /mobasher</a>
+        </div>
+        <form id="live-form" class="grid" style="margin-top:10px;">
+          <label class="row" style="justify-content:flex-start;gap:8px;">
+            <input id="live-enabled" type="checkbox" ${live.enabled ? "checked" : ""} />
+            <span>تفعيل صفحة البث المباشر</span>
+          </label>
+          <input id="live-title" value="${escapeHtml(live.title)}" placeholder="عنوان الصفحة (مثال: البث المباشر)" />
+          <input id="live-match-label" value="${escapeHtml(live.matchLabel)}" placeholder="المباراة الحالية (مثال: ريال مدريد vs برشلونة)" />
+          <input id="live-stream-url" value="${escapeHtml(live.streamUrl)}" placeholder="الرابط الرئيسي (https://...)" />
+          <select id="live-mode">
+            <option value="iframe" ${live.mode === "iframe" ? "selected" : ""}>تضمين iframe</option>
+            <option value="video" ${live.mode === "video" ? "selected" : ""}>مشغل فيديو مباشر (video)</option>
+          </select>
+          <textarea id="live-servers" rows="3" placeholder="سيرفرات إضافية (كل سطر: الاسم | الرابط | iframe أو video)">${escapeHtml(serversText)}</textarea>
+          <input id="live-note" value="${escapeHtml(live.note)}" placeholder="ملاحظة للزوار (اختياري)" />
+          <button class="btn" type="submit">حفظ إعدادات البث</button>
+        </form>
       </div>
 
       <div class="card">
@@ -581,8 +878,7 @@ function renderSiteHtml(data, auth) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>عالم الكرة</title>
-  ${adScriptTag}
-  ${cfAnalyticsTag}
+  ${buildHeadTags(data)}
   <style>
     body { margin:0; font-family:system-ui,sans-serif; background:#0b1220; color:#f8fafc; }
     header { background:#060a14; border-bottom:1px solid #283856; position:sticky; top:0; z-index:10; }
@@ -599,7 +895,7 @@ function renderSiteHtml(data, auth) {
     .ok-text { color:#86efac; font-weight:700; }
     .live-btn { background:#dc2626; color:#fff; text-decoration:none; padding:7px 12px; border-radius:8px; font-weight:700; }
     .grid { display:grid; gap:10px; }
-    input, select, button.btn, button.secondary { padding:10px; border-radius:8px; border:1px solid #283856; background:#0b1220; color:#f8fafc; }
+    input, select, textarea, button.btn, button.secondary { padding:10px; border-radius:8px; border:1px solid #283856; background:#0b1220; color:#f8fafc; font-family:inherit; }
     button.btn { background:#22c55e; color:#052e16; font-weight:700; cursor:pointer; border:none; }
     button.secondary { background:#1e293b; color:#f8fafc; cursor:pointer; }
     button.danger { background:#ef4444; color:#fff; border:none; padding:6px 10px; border-radius:8px; cursor:pointer; }
@@ -608,6 +904,7 @@ function renderSiteHtml(data, auth) {
     th, td { border-bottom:1px solid #283856; padding:7px; text-align:right; font-size:0.9rem; }
     .ad-slot { display:none; margin:12px 0; text-align:center; }
     .ad-slot.active { display:block; }
+    a { color:#86efac; text-decoration:none; }
   </style>
 </head>
 <body>
@@ -618,7 +915,10 @@ function renderSiteHtml(data, auth) {
           <h1 style="margin:0;font-size:1.15rem;">عالم الكرة</h1>
           <div class="meta" id="sync-meta"></div>
         </div>
-        ${isAdmin ? '<a href="/admin/logout" style="color:#fca5a5;text-decoration:none;">خروج</a>' : ''}
+        <div class="row">
+          <a href="/mobasher">البث المباشر</a>
+          ${isAdmin ? '<a href="/admin/logout" style="color:#fca5a5;">خروج</a>' : ""}
+        </div>
       </div>
       <div class="tabs">
         <button class="tab-btn active" data-tab="today">مباريات اليوم</button>
@@ -626,7 +926,7 @@ function renderSiteHtml(data, auth) {
         <button class="tab-btn" data-tab="results">النتائج</button>
         <button class="tab-btn" data-tab="news">الأخبار</button>
         <button class="tab-btn" data-tab="standings">الترتيب الكامل</button>
-        ${isAdmin ? '<button class="tab-btn" data-tab="admin">نشر / إدارة</button>' : ''}
+        ${isAdmin ? '<button class="tab-btn" data-tab="admin">نشر / إدارة</button>' : ""}
       </div>
     </div>
   </header>
@@ -641,6 +941,7 @@ function renderSiteHtml(data, auth) {
     ${adminSection}
     <div id="ad-bottom" class="ad-slot"></div>
   </main>
+  ${renderFooterHtml()}
   <script>
     let state = ${safeData};
     const AUTH = ${safeAuth};
@@ -921,6 +1222,29 @@ function renderSiteHtml(data, auth) {
       setMsg("انتهت مزامنة البطولات.");
     });
 
+    document.getElementById("live-form")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        state = await apiJson("/api/live", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            enabled: document.getElementById("live-enabled").checked,
+            title: document.getElementById("live-title").value.trim(),
+            matchLabel: document.getElementById("live-match-label").value.trim(),
+            streamUrl: document.getElementById("live-stream-url").value.trim(),
+            mode: document.getElementById("live-mode").value,
+            servers: document.getElementById("live-servers").value,
+            note: document.getElementById("live-note").value.trim()
+          })
+        });
+        render();
+        setMsg("تم حفظ إعدادات البث المباشر.");
+      } catch (err) {
+        setMsg(err.message, true);
+      }
+    });
+
     document.getElementById("ads-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -1104,6 +1428,56 @@ export default {
     if (path === "/api/me") return jsonResponse(auth);
 
     const data = await getSiteData(env);
+
+    if (path === "/ads.txt") {
+      const client = sanitizeAdClient(data?.ads?.client || env?.ADSENSE_CLIENT || "");
+      const pubId = client.replace(/^ca-/, "");
+      const content = pubId
+        ? `google.com, ${pubId}, DIRECT, f08c47fec0942fa0\n`
+        : "# AdSense publisher ID not configured yet\n";
+      return new Response(content, {
+        status: 200,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" }
+      });
+    }
+
+    if (path === "/live") {
+      return Response.redirect(`${url.origin}/mobasher`, 302);
+    }
+
+    if (path === "/mobasher" || (url.hostname.startsWith("live.") && path === "/")) {
+      return new Response(renderLivePageHtml(data, auth), {
+        status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
+      });
+    }
+
+    if (path === "/about") {
+      return new Response(renderInfoPageHtml("من نحن", [
+        "عالم الكرة منصة عربية لمتابعة مواعيد المباريات والنتائج وجداول الترتيب والأخبار الرياضية مع صفحة مخصصة للبث المباشر.",
+        "تعتمد البيانات التلقائية على واجهة football-data.org v4 إلى جانب النشر اليدوي من لوحة الإدارة."
+      ], data, auth), {
+        status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
+      });
+    }
+
+    if (path === "/privacy") {
+      return new Response(renderInfoPageHtml("سياسة الخصوصية", [
+        "نحترم خصوصية الزوار ولا نطلب إنشاء حسابات لتصفح المباريات أو الجداول.",
+        "يستخدم الموقع Cloudflare Web Analytics لقياس الزيارات بشكل مجمّع، وقد تظهر إعلانات Google AdSense عند تفعيلها مع مراعاة إعدادات الموافقة والخصوصية في منطقتك."
+      ], data, auth), {
+        status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
+      });
+    }
+
+    if (path === "/contact") {
+      const contactEmail = String(env?.OWNER_EMAIL || "koramoha89@gmail.com").trim();
+      return new Response(renderInfoPageHtml("اتصل بنا", [
+        `للاستفسارات التحريرية أو الملاحظات التقنية أو طلبات الإعلان، يمكنك التواصل عبر البريد: ${contactEmail}`
+      ], data, auth), {
+        status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }
+      });
+    }
+
     if (path === "/api/state") {
       return jsonResponse({
         ...data,
@@ -1112,6 +1486,17 @@ export default {
       });
     }
     if (["POST", "PUT", "DELETE"].includes(request.method) && !isAdmin) return jsonResponse({ error: "غير مصرح" }, 403);
+
+    if (path === "/api/live" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const prevUrl = data?.live?.streamUrl || "";
+      const nextLive = sanitizeLiveConfig(body, prevUrl);
+      if (body.streamUrl && !normalizeUrl(body.streamUrl)) {
+        return jsonResponse({ error: "رابط البث غير صالح (يجب أن يبدأ بـ https:// أو http://)" }, 400);
+      }
+      data.live = nextLive;
+      return jsonResponse(await saveSiteData(env, data, "تحديث إعدادات البث المباشر"));
+    }
 
     if (path === "/api/ads" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
@@ -1180,6 +1565,7 @@ export default {
       const fresh = cloneSeed();
       fresh.admins = data.admins || [];
       fresh.ads = data.ads;
+      fresh.live = data.live;
       return jsonResponse(await saveSiteData(env, fresh, "إعادة ضبط أولية"));
     }
 
