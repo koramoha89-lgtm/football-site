@@ -1,4 +1,5 @@
 const KV_KEY = "KORA_SITE_DATA_V6";
+const FEED_KEY = "SPORTS_FEED";
 const COOKIE_NAME = "kora_admin_session";
 const FD_BASE = "https://api.football-data.org/v4";
 const CF_ANALYTICS_TOKEN = "96a4cd7b256d41d88e6b1af851aa9a22";
@@ -59,6 +60,16 @@ const SEED_DATA = {
   ],
   standings: buildEmptyStandings()
 };
+
+function corsHeaders(request) {
+  const origin = request.headers.get("Origin") || "*";
+  return {
+    "access-control-allow-origin": origin,
+    "access-control-allow-methods": "GET, OPTIONS",
+    "access-control-allow-headers": "Content-Type",
+    "vary": "Origin"
+  };
+}
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data, null, 2), {
@@ -399,6 +410,27 @@ function mergeLeagueMatches(existingList, apiList, leagueName) {
   return [...keepOtherLeagues, ...extraManual, ...mergedApi];
 }
 
+function flattenStandingsForFeed(standingsObj) {
+  const out = [];
+  if (!standingsObj || typeof standingsObj !== "object") return out;
+  for (const [league, rows] of Object.entries(standingsObj)) {
+    if (!Array.isArray(rows)) continue;
+    for (const r of rows) {
+      out.push({
+        league,
+        pos: r.pos,
+        team: r.team,
+        p: r.played ?? r.p ?? 0,
+        w: r.won ?? r.w ?? 0,
+        d: r.draw ?? r.d ?? 0,
+        l: r.lost ?? r.l ?? 0,
+        pts: r.pts ?? 0
+      });
+    }
+  }
+  return out;
+}
+
 async function runRealSync(current, env, targetCode = "") {
   const apiKey = String(env?.FOOTBALL_DATA_API_KEY || "").trim();
   if (!apiKey) {
@@ -514,6 +546,19 @@ async function runRealSync(current, env, targetCode = "") {
     : `مزامنة كاملة (${label})`;
 
   const saved = await saveSiteData(env, next, statusText);
+
+  if (env?.KORA_KV) {
+    const feedPayload = {
+      updatedAt: saved.updatedAt,
+      today: saved.today,
+      tomorrow: saved.tomorrow,
+      results: saved.results,
+      news: saved.news,
+      standings: flattenStandingsForFeed(saved.standings)
+    };
+    await env.KORA_KV.put(FEED_KEY, JSON.stringify(feedPayload));
+  }
+
   return {
     data: saved,
     ok: errors.length === 0,
@@ -768,9 +813,7 @@ function renderSiteHtml(data, auth) {
   };
   const safeData = JSON.stringify(publicData).replace(/</g, "\\u003c");
   const safeAuth = JSON.stringify(auth).replace(/</g, "\\u003c");
-  const leagueOptionsHtml = LEAGUES.map(
-    (l) => `<option value="${l.name}"></option>`
-  ).join("");
+  const leagueOptionsHtml = LEAGUES.map((l) => `<option value="${l.name}"></option>`).join("");
   const syncCodeOptionsHtml = LEAGUES.map(
     (l) => `<option value="${l.code}">${l.name} (${l.code})</option>`
   ).join("");
@@ -1379,6 +1422,38 @@ export default {
     const auth = await getAuthInfo(request, env);
     const isAdmin = auth.authenticated;
 
+    if (request.method === "OPTIONS" && (path === "/api/feed" || path === "/api/state")) {
+      return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
+
+    if (path === "/api/feed" && request.method === "GET") {
+      const cors = corsHeaders(request);
+      try {
+        const storedFeed = env?.KORA_KV ? await env.KORA_KV.get(FEED_KEY, { type: "json" }) : null;
+        if (storedFeed && typeof storedFeed === "object") {
+          const hasAnyData =
+            (Array.isArray(storedFeed.today) && storedFeed.today.length > 0) ||
+            (Array.isArray(storedFeed.tomorrow) && storedFeed.tomorrow.length > 0) ||
+            (Array.isArray(storedFeed.standings) && storedFeed.standings.length > 0);
+          if (hasAnyData) {
+            return jsonResponse(storedFeed, 200, cors);
+          }
+        }
+      } catch {
+        // Fall back to KORA_SITE_DATA_V6 below
+      }
+
+      const siteData = await getSiteData(env);
+      return jsonResponse({
+        updatedAt: siteData.updatedAt,
+        today: siteData.today || [],
+        tomorrow: siteData.tomorrow || [],
+        results: siteData.results || [],
+        news: siteData.news || [],
+        standings: flattenStandingsForFeed(siteData.standings)
+      }, 200, cors);
+    }
+
     if (path === "/admin/login" && request.method === "POST") {
       const form = await request.formData().catch(() => null);
       const key = String(form?.get("key") || "").trim();
@@ -1483,7 +1558,7 @@ export default {
         ...data,
         lastSyncStatus: isAdmin ? data.lastSyncStatus : "",
         admins: isAdmin ? data.admins : []
-      });
+      }, 200, corsHeaders(request));
     }
     if (["POST", "PUT", "DELETE"].includes(request.method) && !isAdmin) return jsonResponse({ error: "غير مصرح" }, 403);
 
